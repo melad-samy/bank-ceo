@@ -27,7 +27,18 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0d152
   background:linear-gradient(160deg,var(--gold),#a8842a);color:#12192a;font-weight:900}
 .clock{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .speed{background:rgba(212,175,55,.14);border:1px solid var(--line);color:var(--gold2);
-  padding:2px 7px;border-radius:99px;font-weight:800;font-size:11px}
+  padding:3px 9px;border-radius:99px;font-weight:800;font-size:11px;font-family:inherit;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.speed:active{background:rgba(212,175,55,.28)}
+/* شيت السرعة: ثابت فوق المحتوى — مابيزحش الصفحة ولا يلغي السكرول */
+.speed-sheet{position:fixed;z-index:60;display:flex;gap:6px;padding:7px;border-radius:14px;
+  background:#16233c;border:1px solid #2b3d5e;box-shadow:0 16px 38px rgba(0,0,0,.62)}
+.speed-sheet[hidden]{display:none}
+.speed-sheet button{min-width:46px;padding:10px 8px;border-radius:10px;background:var(--navy2);
+  border:1px solid var(--line);color:var(--muted);font-family:inherit;font-weight:800;font-size:13px;
+  -webkit-tap-highlight-color:transparent}
+.speed-sheet button.on{background:rgba(212,175,55,.2);border-color:var(--gold);color:var(--gold2)}
+.speed-sheet button:active{background:#1d2d4a}
 .kpis-h{display:flex;gap:6px;margin-top:9px}
 .hk{flex:1;background:var(--navy2);border:1px solid var(--line);border-radius:11px;padding:6px 8px;
   display:flex;flex-direction:column;gap:2px}
@@ -160,13 +171,20 @@ svg.bank-map .map-pin{cursor:pointer}
 svg.bank-map .map-pin:active circle{opacity:1}
 svg.bank-map .map-open{cursor:pointer}
 .map-legend{color:#8b98ad;margin-top:6px;line-height:1.6}
+
+/* كارت «ليه»: سطرين وشرايب حركات — مضغوط عشان القرارات تفضل فوق */
+.card.why{padding:9px 11px}
+.why-line{margin-top:3px;line-height:1.5;color:#cfd8e6}
+.why-movers{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.why-chip{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:99px;
+  padding:3px 8px;font-size:11px;color:var(--muted);white-space:nowrap}
 </style>
 </head>
 <body>
 <header>
   <div class="hrow">
     <div class="brand"><span class="mark">ن</span><span id="hBank">بنك النيل</span></div>
-    <div class="clock"><span id="hClock">يوم 1 · 00:00</span><span class="speed" id="speedTag">1x</span></div>
+    <div class="clock"><span id="hClock">يوم 1 · 00:00</span><button class="speed" id="speedTag" onclick="speedSheet(event)" aria-label="speed">1x</button></div>
   </div>
   <div class="kpis-h">
     <div class="hk"><span id="hDay">يوم 1</span></div>
@@ -177,6 +195,7 @@ svg.bank-map .map-open{cursor:pointer}
   <div id="rungStrip" class="rung-strip"></div>
   <div id="buildStamp" class="stamp"></div>
   <div id="saveWarn" style="display:none;margin:6px 12px;padding:8px 10px;border-radius:10px;background:#5a1f1a;color:#ffd9d2;font-size:12px;line-height:1.5"></div>
+  <div id="speedSheet" class="speed-sheet" hidden></div>
   <div class="speeds">
     <button onclick="speedSet(0)" data-sp="0">❚❚</button>
     <button onclick="speedSet(0.5)" data-sp="0.5">0.5x</button>
@@ -189,7 +208,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-pl", at: "bank-ceo-pl · 28 Dec 22:30"};
+var BUILD = {name: "bank-ceo-why", at: "bank-ceo-why · 28 Dec 23:01"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -416,6 +435,52 @@ function plRows(J, fromMinute, toMinute){
   var totalOut = expense.reduce(function(a, r){ return a + Math.max(0, r.amount); }, 0);
   return {income: income, expense: expense, totalIncome: totalIn, totalExpense: totalOut,
           net: totalIn - totalOut, biggest: expense.length ? expense[0] : null};
+}
+/* ===== ليه كسبت أو خسرت =====
+   مش قائمة الدخل كلها: أكبر الحركات بس، بالاسم والمبلغ، والاتجاه.
+   كل رقم من الدفتر — مفيش تقدير، ومفيش سبب مخترع لما مفيش حاجة غريبة. */
+function whyStory(J, from, to){
+  var pl = plRows(J, from, to);
+  var movers = [];
+  pl.income.forEach(function(r){ movers.push({k: r.k, ar: r.ar, en: r.en, amount: r.amount, dir: 'in'}); });
+  pl.expense.forEach(function(r){ movers.push({k: r.k, ar: r.ar, en: r.en, amount: -r.amount, dir: 'out'}); });
+  movers.sort(function(a, b){ return Math.abs(b.amount) - Math.abs(a.amount); });
+  var top = movers.slice(0, 3);
+  var net = pl.net;
+  /* البند الواحد اللي بيشرح الشهر لوحده: أكتر من نص حركة ناحيته */
+  var oneOff = null;
+  if(net < 0 && pl.expense.length && pl.totalExpense > 0){
+    var big = pl.expense[0];
+    if(big.amount >= pl.totalExpense * 0.5) oneOff = {k: big.k, ar: big.ar, en: big.en, amount: big.amount, dir: 'out'};
+  } else if(net > 0 && pl.income.length && pl.totalIncome > 0){
+    var bigIn = pl.income[0];
+    if(bigIn.amount >= pl.totalIncome * 0.5) oneOff = {k: bigIn.k, ar: bigIn.ar, en: bigIn.en, amount: bigIn.amount, dir: 'in'};
+  }
+  /* الهامش المقلوب سبب حقيقي، بس مش لما يكون في بند تاني أكبر منه:
+     الغرامة الكبيرة بتتسمّى هي، مش الفوايد */
+  var marginFlip = false;
+  if(net < 0 && pl.income.length && pl.expense.length){
+    var ii = 0, ie = 0;
+    pl.income.forEach(function(r){ if(r.k === 'intIncome') ii = r.amount; });
+    pl.expense.forEach(function(r){ if(r.k === 'intExpense') ie = r.amount; });
+    marginFlip = ie > ii && ii > 0;
+    if(marginFlip){
+      var excess = ie - ii;
+      var other = null;
+      pl.expense.forEach(function(r){
+        if(r.k === 'intExpense') return;
+        if(!other || r.amount > other.amount) other = r;
+      });
+      if(other && other.amount > excess){
+        oneOff = {k: other.k, ar: other.ar, en: other.en, amount: other.amount, dir: 'out'};
+      } else {
+        oneOff = {k: 'margin', ar: 'فوايد الودائع', en: 'Deposit interest', amount: ie, dir: 'out', against: ii};
+      }
+    }
+  }
+  return {net: net, totalIncome: pl.totalIncome, totalExpense: pl.totalExpense,
+          movers: top, oneOff: oneOff, marginFlip: marginFlip,
+          empty: !movers.length, quiet: Math.abs(net) < 100000 && !oneOff};
 }
 function incomeStatement(J){
   var income = totalByType(J, 'I'), expense = totalByType(J, 'X');
@@ -661,6 +726,13 @@ var I18N = {
     bankSharePrice: 'سهم البنك', marketCap: 'القيمة السوقية', index: 'المؤشر',
     portfolio: 'المحفظة', holdingsCost: 'التكلفة', holdingsValue: 'القيمة دلوقتي',
     byCeo: 'مركزي', byTreasury: 'الخزينة',
+    whyTitle: 'ليه كسبت أو خسرت', whyMonth: 'الشهر ده', whyLastMonth: 'الشهر اللي فات',
+    whyEmpty: 'مفيش حركة في الشهر ده لسه.', whyQuiet: 'مفيش حاجة غريبة: الدخل والمصاريف ماشيين زي عادتهم.',
+    whyMargin: 'فوايد الودائع ({out}) أكبر من فوايد القروض ({in}) — الهامش مقلوب.',
+    whyOneOffLoss: 'الخسارة أغلبها بند واحد: {what} — {amount}.',
+    whyOneOffGain: 'المكسب أغلبه من بند واحد: {what} — {amount}.',
+    whyLoss: 'المصاريف ({out}) أكبر من الدخل ({in}).',
+    whyGain: 'كسبت من {what} ({amount})، والمصاريف {out}.',
     plTitle: 'الأرباح والخسائر', plToday: 'النهاردة', pl7: '٧ أيام', pl30: '٣٠ يوم', plAll: 'من الأول',
     plIncome: 'الداخل', plExpense: 'الخارج', plTotalIn: 'إجمالي الداخل', plTotalOut: 'إجمالي الخارج',
     plEmpty: 'مفيش حركة في المدة دي', plBiggest: 'أكبر بند بياكل فلوسك: {what} — {amount}',
@@ -824,6 +896,13 @@ var I18N = {
     bankSharePrice: 'Bank share', marketCap: 'Market cap', index: 'Index',
     portfolio: 'Portfolio', holdingsCost: 'Cost', holdingsValue: 'Value now',
     byCeo: 'Mine', byTreasury: 'Treasury',
+    whyTitle: 'Why you made or lost money', whyMonth: 'This month', whyLastMonth: 'Last month',
+    whyEmpty: 'No movement this month yet.', whyQuiet: 'Nothing unusual: income and costs are running as usual.',
+    whyMargin: 'Deposit interest ({out}) is bigger than loan interest ({in}) — the margin is upside down.',
+    whyOneOffLoss: 'Most of the loss is one line: {what} — {amount}.',
+    whyOneOffGain: 'Most of the gain is one line: {what} — {amount}.',
+    whyLoss: 'Costs ({out}) are bigger than income ({in}).',
+    whyGain: 'You made it on {what} ({amount}), and costs were {out}.',
     plTitle: 'Profit and loss', plToday: 'Today', pl7: '7 days', pl30: '30 days', plAll: 'Since day one',
     plIncome: 'Money in', plExpense: 'Money out', plTotalIn: 'Total in', plTotalOut: 'Total out',
     plEmpty: 'No movement in this period', plBiggest: 'Biggest drain: {what} — {amount}',
@@ -5016,14 +5095,14 @@ var LADDER = [
     key: 'city', ar: 'عدة فروع في مدينة', en: 'Several branches in one city',
     subAr: 'اسمك بقى على أكتر من لافتة في نفس المدينة',
     subEn: 'Your name is on more than one sign in the same city',
-    req: [{k: 'branches', n: 3}, {k: 'cities', n: 2}, {k: 'deposits', n: MONEY.fromPounds(40000000)}, {k: 'profit5', n: 1}, {k: 'margin', n: 0.05}],
+    req: [{k: 'branches', n: 3}, {k: 'cities', n: 2}, {k: 'deposits', n: MONEY.fromPounds(40000000)}, {k: 'profitForm', n: 2}, {k: 'margin', n: 0.05}],
     unlockAr: 'فرع تاني في نفس المدينة، وقرض عقاري', unlockEn: 'A second branch in the same city, and mortgages'
   },
   {
     key: 'regional', ar: 'بنك إقليمي', en: 'Regional bank',
     subAr: 'بقيت بنك في أكتر من محافظة — والشركات الكبيرة بدأت تسمع عنك',
     subEn: 'A bank across governorates — and large companies start to know you',
-    req: [{k: 'branches', n: 5}, {k: 'cities', n: 3}, {k: 'deposits', n: MONEY.fromPounds(90000000)}, {k: 'loans', n: MONEY.fromPounds(90000000)}, {k: 'profit5', n: 1}, {k: 'car', n: 0.11}, {k: 'margin', n: 0.05}],
+    req: [{k: 'branches', n: 5}, {k: 'cities', n: 3}, {k: 'deposits', n: MONEY.fromPounds(90000000)}, {k: 'loans', n: MONEY.fromPounds(90000000)}, {k: 'profitForm', n: 2}, {k: 'car', n: 0.11}, {k: 'margin', n: 0.05}],
     unlockAr: 'سقف العميل الواحد من ٢٥٪ لـ ٣٢٪ من حقوق الملكية، وصفقات تمويل أكبر',
     unlockEn: 'Single-borrower limit 25% → 32%, and bigger facility deals'
   },
@@ -5031,7 +5110,7 @@ var LADDER = [
     key: 'national', ar: 'بنك وطني', en: 'National bank',
     subAr: 'لك اسم في أغلب المحافظات، والسوق بين البنوك بقى يقبل يدك',
     subEn: 'A name in most governorates, and the interbank market takes your hand',
-    req: [{k: 'branches', n: 10}, {k: 'cities', n: 6}, {k: 'deposits', n: MONEY.fromPounds(400000000)}, {k: 'reputation', n: 45}, {k: 'profit5', n: 1}, {k: 'car', n: 0.125}, {k: 'margin', n: 0.05}],
+    req: [{k: 'branches', n: 10}, {k: 'cities', n: 6}, {k: 'deposits', n: MONEY.fromPounds(400000000)}, {k: 'reputation', n: 45}, {k: 'profitForm', n: 2}, {k: 'car', n: 0.125}, {k: 'margin', n: 0.05}],
     unlockAr: 'تقرض في سوق البنوك بسعر السوق، ومدن جديدة تفتح',
     unlockEn: 'Lend in the interbank market at the market rate, and new cities open'
   },
@@ -5039,7 +5118,7 @@ var LADDER = [
     key: 'multicountry', ar: 'بنك متعدد الدول', en: 'Multi-country bank',
     subAr: 'بقيت بنك كبير: كفاية رأس مال محترمة، وبنك رقمي بيجيب ودائع من غير فرع',
     subEn: 'A big bank: real capital adequacy, and digital banking that brings deposits without a branch',
-    req: [{k: 'branches', n: 14}, {k: 'cities', n: 9}, {k: 'deposits', n: MONEY.fromPounds(800000000)}, {k: 'car', n: 0.125}, {k: 'profit5', n: 1}, {k: 'margin', n: 0.05}],
+    req: [{k: 'branches', n: 14}, {k: 'cities', n: 9}, {k: 'deposits', n: MONEY.fromPounds(800000000)}, {k: 'car', n: 0.125}, {k: 'profitForm', n: 2}, {k: 'margin', n: 0.05}],
     unlockAr: 'بنك رقمي: طلب على الودائع +٢٥٪ من غير إيجار فرع',
     unlockEn: 'Digital banking: +25% deposit demand with no branch rent'
   },
@@ -5047,7 +5126,7 @@ var LADDER = [
     key: 'group', ar: 'مجموعة مصرفية دولية', en: 'International banking group',
     subAr: 'مجموعة مش بنك: فروع في أكتر من نصف الجمهورية، وخزنة مليانة',
     subEn: 'A group, not a bank: branches across most of the country and a full vault',
-    req: [{k: 'branches', n: 18}, {k: 'cities', n: 12}, {k: 'deposits', n: MONEY.fromPounds(1500000000)}, {k: 'profit10', n: 1}, {k: 'car', n: 0.125}, {k: 'margin', n: 0.05}],
+    req: [{k: 'branches', n: 18}, {k: 'cities', n: 12}, {k: 'deposits', n: MONEY.fromPounds(1500000000)}, {k: 'profitForm', n: 3}, {k: 'car', n: 0.125}, {k: 'margin', n: 0.05}],
     unlockAr: 'استحواذ: تشتري فرع منافس وتدخل مدينة من غير ما تبدأ من الصفر',
     unlockEn: 'Acquisitions: buy a rival branch and enter a city without starting from zero'
   },
@@ -5055,7 +5134,7 @@ var LADDER = [
     key: 'major', ar: 'بنك كبير بالاستحواذات', en: 'Major bank through acquisitions',
     subAr: 'الدرجة الأخيرة: بنك بيشتري بنوك',
     subEn: 'The last rung: a bank that buys banks',
-    req: [{k: 'branches', n: 24}, {k: 'cities', n: 18}, {k: 'deposits', n: MONEY.fromPounds(3000000000)}, {k: 'acquisitions', n: 1}, {k: 'profit10', n: 1}, {k: 'car', n: 0.13}, {k: 'margin', n: 0.05}],
+    req: [{k: 'branches', n: 24}, {k: 'cities', n: 18}, {k: 'deposits', n: MONEY.fromPounds(3000000000)}, {k: 'acquisitions', n: 1}, {k: 'profitForm', n: 3}, {k: 'car', n: 0.13}, {k: 'margin', n: 0.05}],
     unlockAr: 'سقف العميل الواحد ٤٠٪ — أنت البنك اللي الباقي بيحسبله حساب',
     unlockEn: 'Single-borrower limit 40% — the bank the others price against'
   }
@@ -5074,7 +5153,7 @@ function ladderNext(G){ var i = ladderOf(G).rung; return i + 1 < LADDER.length ?
 function ladderIsTop(G){ return ladderOf(G).rung >= LADDER.length - 1; }
 
 /* القيمة الحالية لكل شرط — كلها من الدفتر والحالة، مفيش رقم مخزّن */
-function ladderValue(G, k){
+function ladderValue(G, k, n){
   var L = ladderOf(G);
   if(k === 'branches') return G.branches.length;
   if(k === 'cities'){
@@ -5102,9 +5181,42 @@ function ladderValue(G, k){
     var pr = G.pricing || {};
     return (pr.loan == null ? MARKET_LOAN : pr.loan) - (pr.deposit == null ? MARKET_DEPOSIT : pr.deposit);
   }
-  if(k === 'profit5') return Math.round(profitOverDays(G, 5) / 100);
-  if(k === 'profit10') return Math.round(profitOverDays(G, 10) / 100);
+  if(k === 'profitForm') return profitForm(G, n || 2);
   return 0;
+}
+/* ===== الأداء الحالي مش تاريخ الحساب =====
+   الشرط القديم كان بيجمع صافي آخر ٥ شهور: خسارة يوم الافتتاح (إيجار،
+   تعيينات، مخصصات) كانت بتقعد في الشباك ٥ شهور وتحبس لاعب شغال كويس،
+   والمجموع ممكن يفضل سالب أيام كتير وهو رابح كل يوم.
+   الجديد بيبص على الشهور الأخيرة بس: الشهر اللي فات لازم يكون رابح،
+   وكمان عدد الشهور الرابحة في نفس النافذة القصيرة. النافذة قصيرة فأثر
+   الافتتاح بيخرج منها بسرعة، وشرطين مع بعض يعني شهر حظ واحد ما بيكفيش. */
+function monthNet(G, day){
+  var from = (day - 1) * TIME.MINUTES_PER_DAY, to = day * TIME.MINUTES_PER_DAY;
+  var net = 0;
+  (G.journal.entries || []).forEach(function(e){
+    if(e.at < from || e.at >= to) return;
+    (e.lines || []).forEach(function(l){
+      var ty = ACCOUNTS[l.a] ? ACCOUNTS[l.a].type : null;
+      if(ty === 'I') net += (l.c || 0) - (l.d || 0);
+      else if(ty === 'X') net -= (l.d || 0) - (l.c || 0);
+    });
+  });
+  return net;
+}
+/* كام شهر رابح في آخر (need + ١) شهر — وصفر لو الشهر اللي فات خسران */
+function profitForm(G, need){
+  var want = Math.max(2, need || 2);
+  var last = G.lastClosedDay;
+  if(last == null) last = dayOf(G.clock) - 1;
+  last = Math.min(last, dayOf(G.clock));
+  if(last < 1) return 0;
+  if(!(monthNet(G, last) > 0)) return 0;
+  var n = 0;
+  for(var d = Math.max(1, last - want); d <= last; d++){
+    if(monthNet(G, d) > 0) n++;
+  }
+  return n;
 }
 /* صافي الربح في آخر عدد أيام لعبة (واليوم = شهر في الدفاتر) */
 function profitOverDays(G, days){
@@ -5124,7 +5236,7 @@ function profitOverDays(G, days){
 function ladderReqs(G, rung){
   var out = [];
   (rung.req || []).forEach(function(r){
-    var have = ladderValue(G, r.k);
+    var have = ladderValue(G, r.k, r.n);
     var need = r.n;
     var ok, pct;
     if(r.dir === 'max'){
@@ -5203,8 +5315,9 @@ function reqLabel(G, r, short){
   if(r.k === 'deposits' || r.k === 'loans' || r.k === 'equity') v = Math.round(r.n / 100 / 1000000) + (en ? 'M' : ' مليون');
   if(r.k === 'car') v = Math.round(r.n * 1000) / 10 + '%';
   if(r.k === 'margin') v = Math.round(r.n * 1000) / 10 + '%';
-  if(r.k === 'profit5') return en ? 'profit over 5 months' : 'ربح آخر ٥ شهور';
-  if(r.k === 'profit10') return en ? 'profit over 10 months' : 'ربح آخر ١٠ شهور';
+  if(r.k === 'profitForm') return en
+    ? (v + ' profitable months in the recent window')
+    : ('\u2066' + v + '\u2069' + ' شهور رابحة من الشهور الأخيرة');
   var map = {
     branches: ['فرع', 'branches'], cities: ['مدينة', 'cities'], staff: ['موظف', 'staff'],
     departments: ['إدارات الفرع', 'department heads'], deposits: ['ودائع', 'deposits'], loans: ['قروض', 'loans'],
@@ -5245,7 +5358,11 @@ function fmtReq(G, r){
     var pctOf = function(v){ return (Math.round(v * 1000) / 10) + '%'; };
     return pctOf(r.have) + (en ? ' of ' : ' من ') + pctOf(r.need);
   }
-  if(r.k === 'profit5' || r.k === 'profit10') return r.have > 0 ? (en ? 'in profit' : 'رابح') : (en ? 'in loss' : 'خسران');
+  if(r.k === 'profitForm'){
+    return (r.have || 0) + (en ? ' / ' : ' من ') + r.need +
+      (en ? ' profitable months' : ' شهور رابحة') +
+      (r.have ? '' : (en ? ' · last month was a loss' : ' · الشهر اللي فات خسران'));
+  }
   return r.have + (en ? ' / ' : ' من ') + r.need;
 }
 
@@ -7467,7 +7584,7 @@ function ladderCard(G){
     var moneyOk = st.reqs.filter(function(r){ return r.k === 'deposits' || r.k === 'loans'; })
       .every(function(r){ return r.ok; });
     var healthBad = st.reqs.filter(function(r){
-      return !r.ok && (r.k === 'profit5' || r.k === 'profit10' || r.k === 'car' || r.k === 'margin');
+      return !r.ok && (r.k === 'profitForm' || r.k === 'car' || r.k === 'margin');
     });
     if(moneyOk && healthBad.length){
       h += '<div class="mini warn" style="margin-top:4px">' +
@@ -7523,6 +7640,58 @@ function renderHeader(G){
     var on = Number(spd[si].getAttribute('data-sp')) === (G.clock.speed || 0);
     spd[si].className = on ? 'on' : '';
   }
+}
+/* ===== شيت السرعة =====
+   الدايرة اللي جنب الساعة هي الزرار: تفتح صف سرعات صغير تحتها، واللي
+   مختار معلّم. ثابت فوق المحتوى (fixed) فمابيزحش الصفحة ولا يلغي مكان
+   السكرول، وبيتقفل بالاختيار أو بأي ضغطة برة. */
+var SPEED_STEPS = [0, 0.5, 1, 2, 4];
+function speedSheet(ev){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  var sheet = el('speedSheet'), tag = el('speedTag');
+  if(!sheet || !tag) return;
+  if(!sheet.hidden){ speedSheetClose(); return; }
+  var en = G && G.lang === 'en';
+  sheet.innerHTML = SPEED_STEPS.map(function(v){
+    var on = (G.clock.speed || 0) === v;
+    var label = v === 0 ? (en ? 'Pause' : 'إيقاف') : (v + 'x');
+    return '<button class="' + (on ? 'on' : '') + '" onclick="speedPick(' + v + ', event)">' + esc(label) + '</button>';
+  }).join('');
+  sheet.hidden = false;
+  speedSheetPlace();
+  document.addEventListener('click', speedSheetOutside, true);
+  window.addEventListener('scroll', speedSheetPlace, {passive: true});
+}
+function speedSheetPlace(){
+  var sheet = el('speedSheet'), tag = el('speedTag');
+  if(!sheet || !tag || sheet.hidden) return;
+  var r = tag.getBoundingClientRect();
+  var head = document.querySelector('header');
+  var hb = head ? head.getBoundingClientRect().bottom : r.bottom;
+  var w = sheet.offsetWidth || 260;
+  var vw = window.innerWidth || 360;
+  /* تحت الهيدر كله، مش فوق أرقامه — بيبان جزء من الشاشة مش طبقة فوقها */
+  var left = r.left + r.width / 2 - w / 2;
+  left = Math.max(8, Math.min(left, vw - w - 8));
+  sheet.style.left = Math.round(left) + 'px';
+  sheet.style.top = Math.round(hb + 6) + 'px';
+}
+function speedSheetOutside(e){
+  var sheet = el('speedSheet'), tag = el('speedTag');
+  if(!sheet) return;
+  if((sheet.contains && sheet.contains(e.target)) || (tag && tag.contains(e.target))) return;
+  speedSheetClose();
+}
+function speedSheetClose(){
+  var sheet = el('speedSheet');
+  if(sheet){ sheet.hidden = true; sheet.innerHTML = ''; }
+  document.removeEventListener('click', speedSheetOutside, true);
+  window.removeEventListener('scroll', speedSheetPlace);
+}
+function speedPick(v, ev){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  speedSheetClose();
+  speedSet(v);
 }
 function renderNav(G){
   var tabs = ['dashboard', 'inbox', 'regulator', 'board', 'treasury', 'economy', 'branches', 'products', 'deals', 'projects', 'bourse', 'people', 'markets', 'reports', 'settings'];
@@ -7598,9 +7767,55 @@ function nudgeKnob(key, d){
   saveNow(); render();
 }
 
+/* ===== كارت «ليه كسبت أو خسرت» =====
+   على الرئيسية، فوق الطية: أكبر ٢-٣ حركات بالاسم والمبلغ، وجملة واحدة
+   بتقول السبب بلغة اللاعب. الأرقام كلها من الدفتر، ولو مفيش حاجة غريبة
+   بيقولها صريح بدل ما يخترع سبب. */
+function whyCard(G){
+  var day = dayOf(G.clock);
+  var from = (day - 1) * TIME.MINUTES_PER_DAY;
+  var w = whyStory(G.journal, from, G.clock.simMinute);
+  var period = t(G, 'whyMonth');
+  /* أول ما الشهر يبدأ مفيش حركة لسه: بنحكي الشهر اللي اتقفل بدل ما نقول فاضي */
+  if(w.empty && day > 1){
+    w = whyStory(G.journal, (day - 2) * TIME.MINUTES_PER_DAY, (day - 1) * TIME.MINUTES_PER_DAY);
+    period = t(G, 'whyLastMonth');
+  }
+  var en = G.lang === 'en';
+  var sign = function(n){ return (n >= 0 ? '+' : '−') + moneyShort(G, Math.abs(n)); };
+  var name = function(r){ return en ? r.en : r.ar; };
+  var h = '<div class="card why"><div class="row"><div class="grow">' +
+    '<div class="ttl">' + esc(t(G, 'whyTitle')) + '</div>' +
+    '<div class="mini">' + esc(period) + ' · ' + esc(t(G, 'day')) + ' ' + day + '</div></div>' +
+    '<b class="' + (w.net >= 0 ? 'teal' : 'red') + '">' + esc(sign(w.net)) + '</b></div>';
+  /* الجملة: السبب الحقيقي، لا تخمين */
+  var line;
+  if(w.empty) line = t(G, 'whyEmpty');
+  else if(w.quiet) line = t(G, 'whyQuiet');
+  else if(w.marginFlip) line = t(G, 'whyMargin')
+    .replace('{out}', moneyShort(G, w.oneOff.amount)).replace('{in}', moneyShort(G, w.oneOff.against || 0));
+  else if(w.oneOff) line = t(G, w.net < 0 ? 'whyOneOffLoss' : 'whyOneOffGain')
+    .replace('{what}', name(w.oneOff)).replace('{amount}', moneyShort(G, w.oneOff.amount));
+  else if(w.net < 0) line = t(G, 'whyLoss')
+    .replace('{out}', moneyShort(G, w.totalExpense)).replace('{in}', moneyShort(G, w.totalIncome));
+  else line = t(G, 'whyGain')
+    .replace('{what}', name(w.movers[0] || {ar: '', en: ''})).replace('{amount}', moneyShort(G, w.movers[0] ? Math.abs(w.movers[0].amount) : 0))
+    .replace('{out}', moneyShort(G, w.totalExpense));
+  h += '<div class="mini why-line">' + esc(line) + '</div>';
+  if(!w.empty){
+    h += '<div class="why-movers">' + w.movers.map(function(m){
+      return '<span class="why-chip">' + esc(name(m)) + ' <b class="' + (m.amount >= 0 ? 'teal' : 'red') + '">' +
+        esc(sign(m.amount)) + '</b></span>';
+    }).join('') + '</div>';
+  }
+  return h + '</div>';
+}
 function viewDashboard(G){
   var bs = balanceSheet(G.journal), is = incomeStatement(G.journal);
   var h = modeBlock(G);
+  /* «ليه كسبت أو خسرت» أول حاجة بعد شريط الوضع: السؤال اللي بيفتح اللعبة
+     عشانه، وقبل القرارات — بس مضغوط عشان أهم قرار يفضل في أول شاشة */
+  h += whyCard(G);
   var open = inboxOpen(G);
   if(open.length){
     open.sort(decisionOrder);
