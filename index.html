@@ -189,7 +189,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-save", at: "bank-ceo-save · 28 Dec 22:25"};
+var BUILD = {name: "bank-ceo-pl", at: "bank-ceo-pl · 28 Dec 22:30"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -388,6 +388,34 @@ function balanceSheet(J){
   var equity = totalByType(J, 'E') + totalByType(J, 'I') - totalByType(J, 'X');
   return {assets: assets, liabilities: liabs, equity: equity,
           ok: assets === liabs + equity};
+}
+/* ===== قائمة الأرباح والخسائر =====
+   رقم «صافي −20.7 مليون» من غير تفصيل مابيقولش حاجة. هنا كل بند باسمه
+   ومبلغه ونسبته، من أي لحظة لليوم — عشان اللاعب يعرف مين بياكل الفلوس. */
+function plRows(J, fromMinute, toMinute){
+  var inc = {}, exp = {};
+  var from = fromMinute == null ? -Infinity : fromMinute;
+  var to = toMinute == null ? Infinity : toMinute;
+  (J.entries || []).forEach(function(e){
+    if(e.at < from || e.at > to) return;
+    (e.lines || []).forEach(function(l){
+      var A = ACCOUNTS[l.a];
+      if(!A) return;
+      if(A.type === 'I') inc[l.a] = (inc[l.a] || 0) + (l.c || 0) - (l.d || 0);
+      else if(A.type === 'X') exp[l.a] = (exp[l.a] || 0) + (l.d || 0) - (l.c || 0);
+    });
+  });
+  function rows(obj){
+    return Object.keys(obj).map(function(k){
+      return {k: k, ar: ACCOUNTS[k].ar, en: ACCOUNTS[k].en, amount: obj[k]};
+    }).filter(function(r){ return r.amount !== 0; })
+      .sort(function(a, b){ return b.amount - a.amount; });
+  }
+  var income = rows(inc), expense = rows(exp);
+  var totalIn = income.reduce(function(a, r){ return a + Math.max(0, r.amount); }, 0);
+  var totalOut = expense.reduce(function(a, r){ return a + Math.max(0, r.amount); }, 0);
+  return {income: income, expense: expense, totalIncome: totalIn, totalExpense: totalOut,
+          net: totalIn - totalOut, biggest: expense.length ? expense[0] : null};
 }
 function incomeStatement(J){
   var income = totalByType(J, 'I'), expense = totalByType(J, 'X');
@@ -632,13 +660,18 @@ var I18N = {
     delayed: 'متأخر', partnerLeft: 'الشريك مشي',
     bankSharePrice: 'سهم البنك', marketCap: 'القيمة السوقية', index: 'المؤشر',
     portfolio: 'المحفظة', holdingsCost: 'التكلفة', holdingsValue: 'القيمة دلوقتي',
+    byCeo: 'مركزي', byTreasury: 'الخزينة',
+    plTitle: 'الأرباح والخسائر', plToday: 'النهاردة', pl7: '٧ أيام', pl30: '٣٠ يوم', plAll: 'من الأول',
+    plIncome: 'الداخل', plExpense: 'الخارج', plTotalIn: 'إجمالي الداخل', plTotalOut: 'إجمالي الخارج',
+    plEmpty: 'مفيش حركة في المدة دي', plBiggest: 'أكبر بند بياكل فلوسك: {what} — {amount}',
+    treasuryNet: 'صافي بعد مرتبه',
     unrealised: 'ربح/خسارة غير محقق', myHoldings: 'اللي ماسكه', sell: 'بيع',
     market: 'السوق', buy: 'اشتري', bought: 'اتشرى', sold: 'اتباع',
     worstCase: 'أسوأ سيناريو',
     portfolioPL: 'ربح المحفظة الكلي', todayPL: 'ربح النهاردة', today: 'النهاردة',
     period: 'من أول التاريخ', last: 'آخر', daysShort: 'يوم', ticksShort: 'حركة',
     bourseWindow: 'آخر يومين تداول', bourseTickNote: 'السوق بيتحرك كل ساعتين لعبة',
-    treasuryCard: 'مدير الخزينة', treasuryTrades: 'صفقات الشهر', treasuryPL: 'حصيلة الخزينة',
+    treasuryCard: 'مدير الخزينة', treasuryTrades: 'صفقاته', treasuryPL: 'حصيلة الخزينة',
     hotSector: 'القطاع الساخن', coldSector: 'القطاع البارد', sectorDays: 'باقي', trend6: 'اتجاه آخر يوم',
     marketWhy: 'ليه بتشتري: الخبر والقطاع والاتجاه', impactCost: 'تأثير السوق',
     byShares: 'بالأسهم', byPounds: 'بالجنيه', youBuy: 'هتشتري', sharesShort: 'سهم',
@@ -667,7 +700,15 @@ var I18N = {
     boardIntro: 'المجلس بيحكم عليك بالربح وكفاية رأس المال والتوزيعات والنمو. رضاه بيتحرك كل شهر، ولو وقع تحت 18% بيتصوّت على إزالتك.',
     overTitle: 'المجلس شالك', overBody: 'خلصت اللعبة: المجلس صوّت على إزالتك يوم',
     overSat: 'رضا المجلس وقتها', restart: 'ابدأ من جديد', seatSaved: 'الكرسي لسه معاك',
-    backup: 'نسخة احتياطية', backupNote: 'الحفظ بيتنقل معاك: نزّل ملف، وارجعه على أي نسخة جديدة من اللعبة.',
+    backup: 'نسخة احتياطية', backupNote: 'اللعبة بتتفتح من ملف، ومكان الملف بيتغيّر مع كل نسخة جديدة. نزّل حفظك هنا، وارجعه على أي نسخة تانية — الحفظ بيفضل في الملف اللي في إيدك.',
+    copySave: 'انسخ الحفظ', pasteSave: 'ارجع حفظ من نص', saveTextHint: 'الصق نص الحفظ هنا',
+    lastExport: 'آخر نسخة', never: 'ولا مرة',
+    exported: 'الحفظ اتنزّل', exportCopyFallback: 'التنزيل مقفول هنا — الحفظ اتعرض تحت، انسخه واحفظه',
+    pasteHint: 'الصق نص الحفظ تحت وبعدين دوس «ارجع حفظ من نص» تاني',
+    restoreEmpty: 'مفيش نص أصلًا', restoreNotSave: 'الملف ده مش حفظ بنك',
+    restoreBroken: 'الحفظ تالف ومقروش', restoreDone: 'رجع حفظ يوم {day} · {bank} · حقوق {equity} · {entries} قيد · {holdings} مركز',
+    restoreUpgraded: 'اتحدّث من نسخة {from} لنسخة {to}', restoreNotSaved: 'بس الحفظ مش شغال على الجهاز ده — نزّله في ملف',
+    restoreOlderAsk: 'الحفظ اللي في الملف يوم {day}، واللي في إيدك يوم {mine}. أرجّعه وأستبدل اللي في إيدك؟',
     exportSave: 'نزّل الحفظ', importSave: 'ارجع حفظ من ملف',
     tab_treasury: 'الخزينة', liqNow: 'نسبة السيولة', vault: 'الخزنة والاحتياطي',
     interbank: 'سوق بين البنوك', cbWindow: 'نافذة البنك المركزي', borrowingsNow: 'الاقتراض القائم',
@@ -782,13 +823,18 @@ var I18N = {
     delayed: 'Delayed', partnerLeft: 'Partner left',
     bankSharePrice: 'Bank share', marketCap: 'Market cap', index: 'Index',
     portfolio: 'Portfolio', holdingsCost: 'Cost', holdingsValue: 'Value now',
+    byCeo: 'Mine', byTreasury: 'Treasury',
+    plTitle: 'Profit and loss', plToday: 'Today', pl7: '7 days', pl30: '30 days', plAll: 'Since day one',
+    plIncome: 'Money in', plExpense: 'Money out', plTotalIn: 'Total in', plTotalOut: 'Total out',
+    plEmpty: 'No movement in this period', plBiggest: 'Biggest drain: {what} — {amount}',
+    treasuryNet: 'Net of salary',
     unrealised: 'Unrealised P/L', myHoldings: 'Holdings', sell: 'Sell',
     market: 'Market', buy: 'Buy', bought: 'Bought', sold: 'Sold',
     worstCase: 'Worst case',
     portfolioPL: 'Portfolio P/L', todayPL: 'Today', today: 'today',
     period: 'Since start', last: 'Last', daysShort: 'days', ticksShort: 'ticks',
     bourseWindow: 'Last two trading days', bourseTickNote: 'The market moves every two game hours',
-    treasuryCard: 'Head of treasury', treasuryTrades: 'Trades this month', treasuryPL: 'Treasury P&L',
+    treasuryCard: 'Head of treasury', treasuryTrades: 'His trades', treasuryPL: 'Treasury P&L',
     hotSector: 'Hot sector', coldSector: 'Cold sector', sectorDays: 'left', trend6: 'Last day trend',
     marketWhy: 'Why you buy: news, sector, trend', impactCost: 'Market impact',
     byShares: 'By shares', byPounds: 'By pounds', youBuy: 'You buy', sharesShort: 'shares',
@@ -891,7 +937,15 @@ var I18N = {
     boardIntro: 'The board judges you on profit, capital adequacy, dividends and growth. Satisfaction moves every month, and below 18% it votes you out.',
     overTitle: 'The board removed you', overBody: 'Game over: the board voted you out on day',
     overSat: 'Board satisfaction at the time', restart: 'Start again', seatSaved: 'Your seat held',
-    backup: 'Backup', backupNote: 'Your save moves with you: download the file, then restore it on any new copy of the game.',
+    backup: 'Backup', backupNote: 'The game opens from a file, and the file moves with every new copy. Download your save here and restore it on any other copy — the save lives in the file you hold.',
+    copySave: 'Copy save', pasteSave: 'Restore from text', saveTextHint: 'Paste the save text here',
+    lastExport: 'Last copy', never: 'never',
+    exported: 'Save downloaded', exportCopyFallback: 'Download is blocked here — the save is shown below, copy and keep it',
+    pasteHint: 'Paste the save text below, then press Restore from text again',
+    restoreEmpty: 'Nothing to read', restoreNotSave: 'That file is not a bank save',
+    restoreBroken: 'That save is damaged', restoreDone: 'Restored day {day} · {bank} · equity {equity} · {entries} entries · {holdings} positions',
+    restoreUpgraded: 'upgraded from version {from} to {to}', restoreNotSaved: 'but saving is blocked on this device — download it to a file',
+    restoreOlderAsk: 'The file holds day {day} and you are on day {mine}. Replace what you have?',
     exportSave: 'Download save', importSave: 'Restore from file',
     tab_treasury: 'Treasury', liqNow: 'Liquidity ratio', vault: 'Cash and reserves',
     interbank: 'Interbank market', cbWindow: 'Central bank window', borrowingsNow: 'Borrowings outstanding',
@@ -4100,9 +4154,15 @@ function listedOf(G, sym){
   B.list.forEach(function(x){ if(x.sym === sym) c = x; });
   return c;
 }
-function holdingOf(G, sym){
+/* المركز بيتنسب لصاحبه: اللي فتحه الرئيس ولا الخزينة. من غير النسبة دي
+   الخزينة كانت بتبيع مراكز الرئيس في نفس اليوم اللي فتحها فيه */
+function holdOwner(h){ return (h && h.by) || 'ceo'; }
+function holdingOf(G, sym, by){
   G.holdings = G.holdings || [];
-  for(var i = 0; i < G.holdings.length; i++){ if(G.holdings[i].sym === sym) return G.holdings[i]; }
+  var own = by || 'ceo';
+  for(var i = 0; i < G.holdings.length; i++){
+    if(G.holdings[i].sym === sym && holdOwner(G.holdings[i]) === own) return G.holdings[i];
+  }
   return null;
 }
 var BROKERAGE = 0.0015;      /* عمولة السمسار ٠.١٥٪ */
@@ -4129,7 +4189,7 @@ function buyQuote(G, sym, mode, value){
   var fee = qty > 0 ? commissionOn(gross) : 0;
   return {qty: qty, gross: gross, fee: fee, cost: gross + fee, price: exec, impact: impact, quoted: c.price};
 }
-function buyStock(G, sym, qty){
+function buyStock(G, sym, qty, by){
   var c = listedOf(G, sym);
   if(!c || qty <= 0) return {ok: false, why: 'bad'};
   var impact = impactOf(c, qty * c.price);
@@ -4145,17 +4205,19 @@ function buyStock(G, sym, qty){
   ], {at: G.clock.simMinute, branch: G.branches[0].id});
   /* الصفقة نفسها بتحرك السعر لفوق شوية — اللي بعدك بيلاقيه أغلى */
   c.price = Math.max(1, Math.round(c.price * (1 + impact * 0.6)));
-  var h = holdingOf(G, sym);
+  var own = by || 'ceo';
+  var h = holdingOf(G, sym, own);
   if(!h){
-    G.holdings.push({sym: sym, qty: qty, cost: cost, branch: G.branches[0].id});
+    G.holdings.push({sym: sym, qty: qty, cost: cost, branch: G.branches[0].id, by: own});
   } else {
     h.qty += qty; h.cost += cost;
   }
   return {ok: true, cost: cost, qty: qty, fee: fee, impact: impact, price: exec};
 }
-function sellStock(G, sym, qty){
+function sellStock(G, sym, qty, by){
   var c = listedOf(G, sym);
-  var h = holdingOf(G, sym);
+  var own = by || 'ceo';
+  var h = holdingOf(G, sym, own);
   if(!c || !h || qty <= 0 || qty > h.qty) return {ok: false, why: 'qty'};
   var impact = impactOf(c, qty * c.price);
   var exec = Math.max(1, Math.round(c.price * (1 - impact)));
@@ -4173,7 +4235,7 @@ function sellStock(G, sym, qty){
   post(G.journal, (gain >= 0 ? 'بيع بربح ' : 'بيع بخسارة ') + c.sym, lines, {at: G.clock.simMinute, branch: h.branch});
   h.qty -= qty;
   h.cost -= basis;
-  if(h.qty === 0) G.holdings = G.holdings.filter(function(x){ return x.sym !== sym; });
+  if(h.qty === 0) G.holdings = G.holdings.filter(function(x){ return !(x.sym === sym && holdOwner(x) === own); });
   return {ok: true, proceeds: proceeds, gain: gain, fee: fee};
 }
 /* المحفظة: تكلفة، قيمة، ربح اليوم، والربح الكلي */
@@ -4184,7 +4246,7 @@ function portfolio(G){
     if(!c) return;
     var val = c.price * h.qty;
     var dpl = (c.price - c.prev) * h.qty;
-    rows.push({sym: h.sym, ar: c.ar, en: c.en, qty: h.qty, cost: h.cost,
+    rows.push({sym: h.sym, ar: c.ar, en: c.en, qty: h.qty, cost: h.cost, by: holdOwner(h),
                price: c.price, value: val, pl: val - h.cost, dayPL: dpl, dayPct: c.dayPct || 0});
     cost += h.cost; value += val; dayPL += dpl;
   });
@@ -5901,6 +5963,12 @@ function setDelegated(G, cat, on){
   var role = EXEC_CATS[cat] ? EXEC_CATS[cat].roles : null;
   if(on && role && !execOf(G, role)) return {ok: false, why: 'noexec'};
   G.delegated[cat] = !!on;
+  /* من إمتى وهو ماسك السوق: على كده بنحسب متوسط شهري نقارنه بمرتبه */
+  if(cat === 'markets'){
+    G.treasuryStats = G.treasuryStats || {realized: 0, trades: 0};
+    if(on && G.treasuryStats.since == null) G.treasuryStats.since = G.clock.simMinute;
+    if(!on) G.treasuryStats.since = null;
+  }
   return {ok: true, on: !!on};
 }
 function isDelegated(G, kind){
@@ -6056,17 +6124,20 @@ function marketsTick(G, day){
   fresh.forEach(function(n){
     var dir = n.dir || 0;
     if(!dir) return;
-    /* الضعيف بيقرا الخبر مقلوب */
-    if(skill < 0.5 && rng.next() < (0.55 - skill) * 1.8) dir = -dir;
+    /* قراية الخبر بتبقى أحسن كل ما المهارة تعلى: ٠.٩ بيقرا صح ٨٦٪ من
+       المرات، و٠.٣٥ بيقرا صح ٣٦٪ — فالشاطر بيدخل في الاتجاه الصح أكتر،
+       والضعيف بيدخل عكسه ويدفع العمولة وتأثير السوق في اتجاه غلط */
+    var readRight = 0.5 + (skill - 0.5) * 0.9;
+    if(rng.next() > readRight) dir = -dir;
     var c = listedOf(G, n.sym);
     if(!c) return;
-    var held = holdingOf(G, c.sym);
+    var held = holdingOf(G, c.sym, 'treasury');
     var posValue = held ? held.qty * c.price : 0;
     if(dir > 0 && posValue < cap && traded < budget){
       var spend = Math.min(budget - traded, cap - posValue);
       var q = buyQuote(G, c.sym, 'egp', Math.floor(spend / 100));
       if(q.qty > 0){
-        var r = buyStock(G, c.sym, q.qty);
+        var r = buyStock(G, c.sym, q.qty, 'treasury');
         if(r.ok){
           var hh = holdingOf(G, c.sym);
           if(hh) hh.openedTick = tickNo;
@@ -6077,7 +6148,7 @@ function marketsTick(G, day){
         }
       }
     } else if(dir < 0 && held){
-      var s2 = sellStock(G, c.sym, held.qty);
+      var s2 = sellStock(G, c.sym, held.qty, 'treasury');
       if(s2.ok){
         G.treasuryStats = G.treasuryStats || {realized: 0, trades: 0};
         G.treasuryStats.realized += (s2.gain || 0);
@@ -6088,12 +6159,13 @@ function marketsTick(G, day){
   });
   /* الخروج: أثر الخبر بيخلص بعد ٣ أيام — بيبيع ولو مفيش خبر جديد */
   (G.holdings || []).slice().forEach(function(h){
+    if(holdOwner(h) !== 'treasury') return;   /* مراكز الرئيس مالهاش دعوة بينا */
     var c = listedOf(G, h.sym);
     if(!c) return;
     var still = fresh.some(function(n){ return n.sym === h.sym && (n.dir || 0) > 0; });
     var age = tickNo - (h.openedTick == null ? 0 : h.openedTick);
     if(!still && age >= NEWS_DAYS * BOURSE_TICKS_PER_DAY){
-      var s3 = sellStock(G, h.sym, h.qty);
+      var s3 = sellStock(G, h.sym, h.qty, 'treasury');
       if(s3.ok){
         G.treasuryStats = G.treasuryStats || {realized: 0, trades: 0};
         G.treasuryStats.realized += (s3.gain || 0);
@@ -6128,6 +6200,7 @@ function marketsPnl(G){
   var st = G.treasuryStats || {realized: 0, trades: 0};
   var unreal = 0;
   (G.holdings || []).forEach(function(h){
+    if(holdOwner(h) !== 'treasury') return;
     var c = listedOf(G, h.sym);
     if(c) unreal += (c.price * h.qty - h.cost);
   });
@@ -6940,6 +7013,44 @@ function serialize(G){
   if(Array.isArray(copy.cardLog) && copy.cardLog.length > 200) copy.cardLog = copy.cardLog.slice(-200);
   if(Array.isArray(copy.execLog) && copy.execLog.length > 80) copy.execLog = copy.execLog.slice(-80);
   return JSON.stringify(copy);
+}
+/* ===== ملف الحفظ =====
+   اللعبة بتتفتح من ملف أو لينك، ومكان الملف بيتغيّر مع كل نسخة. الحفظ في
+   ملف على جهاز اللاعب هو النسخة الوحيدة اللي بتعيش — ودي قرايتها، متسامحة
+   مع أي صيغة: ملف تصدير فيه بيانات الحفظ، أو الحفظ الخام نفسه. */
+function exportPayload(G){
+  return JSON.stringify({
+    app: 'bank-ceo', kind: 'save', version: SAVE_VERSION,
+    day: dayOf(G.clock), savedAt: Date.now(),
+    bank: (G.bank && (G.bank.name || G.bank.nameEn)) || 'بنك النيل',
+    equity: balanceSheet(G.journal).equity,
+    entries: (G.journal.entries || []).length,
+    holdings: (G.holdings || []).length,
+    save: serialize(G)
+  });
+}
+function readSaveFile(text, current){
+  var raw = String(text == null ? '' : text).trim();
+  if(!raw) return {ok: false, why: 'empty'};
+  var obj = null;
+  try { obj = JSON.parse(raw); } catch(e){ return {ok: false, why: 'json'}; }
+  if(!obj || typeof obj !== 'object') return {ok: false, why: 'shape'};
+  var saveText = null, meta = null;
+  if(obj.app === 'bank-ceo' && typeof obj.save === 'string'){ saveText = obj.save; meta = obj; }
+  else if(obj.journal && obj.clock){ saveText = raw; meta = {version: obj.version, savedAt: obj.savedAt}; }
+  if(!saveText) return {ok: false, why: 'shape'};
+  var back = null;
+  try { back = deserialize(saveText); }
+  catch(e){ return {ok: false, why: 'bad', message: e.message || ''}; }
+  var bs = balanceSheet(back.journal);
+  return {ok: true, G: back, info: {
+    day: dayOf(back.clock), version: back.version, from: meta.version || back.version,
+    upgraded: !!(meta.version && meta.version < SAVE_VERSION),
+    equity: bs.equity, entries: (back.journal.entries || []).length,
+    holdings: (back.holdings || []).length, loans: (back.loans || []).length,
+    bank: (back.bank && (back.bank.name || back.bank.nameEn)) || '',
+    exportedAt: meta.savedAt || null, nowDay: current ? dayOf(current.clock) : null
+  }};
 }
 function deserialize(raw){
   var G = JSON.parse(raw);
@@ -8517,6 +8628,7 @@ function viewBourse(G){
           '<div class="r"><span>' + esc(t(G, 'treasuryTrades')) + '</span><b>' + tp.trades + '</b></div>' +
           '<div class="r"><span>' + esc(t(G, 'treasuryPL')) + '</span><b class="' + (tp.total >= 0 ? 'teal' : 'red') + '">' +
             esc(moneySigned(G, tp.total)) + '</b></div>' +
+          treasuryWorthRow(G, tex, tp) +
         '</div>' +
         '<button class="btn ' + (tdeleg ? '' : 'gold') + ' mini-btn" style="margin-top:6px" onclick="toggleMarkets()">' +
           esc(tdeleg ? (G.lang === 'en' ? 'Take the market back' : 'اسحب السوق منه') : (G.lang === 'en' ? 'Let him trade the surplus' : 'خليه يتداول الفايض')) + '</button>' +
@@ -8538,11 +8650,14 @@ function viewBourse(G){
     '</div>');
   if(pf.rows.length){
     h += card(t(G, 'myHoldings'), '<div class="rows">' + pf.rows.map(function(r){
-      return '<div class="r"><span>' + esc(r.sym) + ' · ' + r.qty + ' · ' + esc(money(G, r.price)) + '</span>' +
+      /* المركز بيقول صاحبه: اللي أنا فتحته، ولا اللي الخزينة فتحته بفلوس البنك */
+      var who = r.by === 'treasury' ? t(G, 'byTreasury') : t(G, 'byCeo');
+      return '<div class="r"><span>' + esc(r.sym) + ' · ' + r.qty + ' · ' + esc(money(G, r.price)) +
+        ' <i class="muted">' + esc(who) + '</i></span>' +
         '<b>' + esc(money(G, r.value)) + '</b>' +
         '<i class="' + (r.dayPL >= 0 ? 'teal' : 'red') + '">' + esc(t(G, 'todayPL')) + ' ' + esc(moneySigned(G, r.dayPL)) + '</i>' +
         '<i class="' + (r.pl >= 0 ? 'teal' : 'red') + '">' + esc(moneySigned(G, r.pl)) + '</i>' +
-        ' <button class="mini" style="background:var(--gold);color:#0b1220;border:0;border-radius:8px;padding:4px 8px;font-family:inherit;font-weight:800" onclick="sellAll(\'' + r.sym + '\')">' +
+        ' <button class="mini" style="background:var(--gold);color:#0b1220;border:0;border-radius:8px;padding:4px 8px;font-family:inherit;font-weight:800" onclick="sellAll(\'' + r.sym + '\',\'' + r.by + '\')">' +
         esc(t(G, 'sell')) + '</button></div>';
     }).join('') + '</div>');
   }
@@ -8639,6 +8754,21 @@ function quickBuy(q){
   updateBuyPreview();
 }
 /* شرا مباشر من صف السهم: بيختاره ويشتري بالكمية المكتوبة */
+/* هل الخزينة بتكسب أكتر من اللي بتاخده؟ المتوسط الشهري من يوم ما
+   فوّضتها، مقارنة بمرتبها — السطر ده هو اللي بيقول للاعب يسيبها ولا يسحبها */
+function treasuryWorthRow(G, tex, tp){
+  var st = G.treasuryStats || {};
+  if(st.since == null) return '';
+  var days = Math.max(1, (G.clock.simMinute - st.since) / TIME.MINUTES_PER_DAY);
+  var monthly = Math.round(tp.total * 30 / days);
+  var net = monthly - (tex.salary || 0);
+  var ok = net >= 0;
+  var label = G.lang === 'en'
+    ? ('Worth ' + MONEY.short(monthly, 'en') + ' a month vs salary ' + MONEY.short(tex.salary || 0, 'en'))
+    : ('بيكسب ' + MONEY.short(monthly, 'ar') + ' في الشهر مقابل مرتبه');
+  return '<div class="r"><span>' + esc(t(G, 'treasuryNet')) + '</span><b class="' + (ok ? 'teal' : 'red') + '">' +
+    esc((net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(net))) + '</b><i class="muted">' + esc(label) + '</i></div>';
+}
 function toggleMarkets(){
   var on = !(G.delegated && G.delegated.markets);
   var r = setDelegated(G, 'markets', on);
@@ -8663,11 +8793,12 @@ function doBuy(){
   toast(G, r.ok ? (t(G, 'bought') + ' ' + q.qty + ' · ' + money(G, r.cost)) : (r.why === 'cash' ? t(G, 'noCash') : t(G, 'cannotNow')));
   render();
 }
-function sellAll(sym){
+function sellAll(sym, by){
   sym = sym || shareSelOf(G);
-  var h = sym ? holdingOf(G, sym) : null;
+  by = by || 'ceo';
+  var h = sym ? holdingOf(G, sym, by) : null;
   if(!h) return;
-  var r = sellStock(G, sym, h.qty);
+  var r = sellStock(G, sym, h.qty, by);
   if(r.ok) saveNow();
   toast(G, r.ok ? (t(G, 'sold') + ' · ' + moneySigned(G, r.gain)) : t(G, 'cannotNow'));
   render();
@@ -8737,10 +8868,7 @@ function viewReports(G){
     '<div class="r"><span>' + esc(t(G, 'equity')) + '</span><b>' + esc(money(G, bs.equity)) + '</b></div>' +
     '<div class="r"><span>' + esc(t(G, 'trial')) + '</span><b class="' + (tb.ok ? 'teal' : 'red') + '">' +
       esc(money(G, tb.debits)) + ' = ' + esc(money(G, tb.credits)) + '</b></div></div>');
-  h += card(t(G, 'incomeStatement'), '<div class="rows">' +
-    '<div class="r"><span>' + esc(t(G, 'income')) + '</span><b class="teal">' + esc(money(G, is.income)) + '</b></div>' +
-    '<div class="r"><span>' + esc(t(G, 'expense')) + '</span><b class="red">' + esc(money(G, is.expense)) + '</b></div>' +
-    '<div class="r"><span>' + esc(t(G, 'netProfit')) + '</span><b>' + esc(money(G, is.net)) + '</b></div></div>');
+  h += plCard(G);
   var last = J.entries.slice(-12).reverse().map(function(e){
     var total = 0;
     e.lines.forEach(function(l){ total += l.d || 0; });
@@ -8754,6 +8882,58 @@ function viewReports(G){
   return h;
 }
 /* سجل الشذوذ: كل رقم مش معقول اتسجل وقت حصوله، باسمه ويومه */
+/* ===== قائمة الأرباح والخسائر =====
+   الشاشة اللي بتجاوب «البنك بينزل ليه؟»: كل بند باسمه ومبلغه ونسبته،
+   وأكبر بند بياكل الفلوس مكتوب بالنص. المدة يختارها اللاعب. */
+var PL_WINDOW = 'all';   /* today · 7 · 30 · all */
+function setPlWindow(w){ PL_WINDOW = w; render(); }
+function plRange(G){
+  var now = G.clock.simMinute;
+  var d = TIME.MINUTES_PER_DAY;
+  if(PL_WINDOW === 'today') return [now - d, now];
+  if(PL_WINDOW === '7') return [now - 7 * d, now];
+  if(PL_WINDOW === '30') return [now - 30 * d, now];
+  return [null, null];
+}
+function plCard(G){
+  var r = plRange(G), pl = plRows(G.journal, r[0], r[1]);
+  var win = [{k: 'today', t: t(G, 'plToday')}, {k: '7', t: t(G, 'pl7')},
+             {k: '30', t: t(G, 'pl30')}, {k: 'all', t: t(G, 'plAll')}];
+  var seg = '<div class="btns" style="margin-bottom:8px">' + win.map(function(w){
+    return '<button class="btn mini-btn ' + (PL_WINDOW === w.k ? 'gold' : '') + '" onclick="setPlWindow(\'' + w.k + '\')">' +
+      esc(w.t) + '</button>';
+  }).join('') + '</div>';
+  function row(x, cls, total){
+    var pct = total > 0 ? Math.round(x.amount / total * 100) : 0;
+    var w = Math.max(2, Math.min(100, pct));
+    return '<div class="r"><span>' + esc(G.lang === 'en' ? x.en : x.ar) + '</span>' +
+      '<b class="' + cls + '">' + esc(moneySigned(G, x.amount)) + '</b>' +
+      '<i class="muted">' + pct + '%</i>' +
+      '<div style="height:3px;border-radius:2px;background:var(--line);margin-top:3px;width:100%">' +
+      '<div style="height:3px;border-radius:2px;width:' + w + '%;background:' + (cls === 'teal' ? '#2fbf8f' : '#e0555a') + '"></div></div></div>';
+  }
+  var body = '';
+  if(pl.income.length){
+    body += '<div class="mini">' + esc(t(G, 'plIncome')) + '</div><div class="rows">' +
+      pl.income.map(function(x){ return row(x, 'teal', pl.totalIncome); }).join('') + '</div>';
+  }
+  if(pl.expense.length){
+    body += '<div class="mini" style="margin-top:8px">' + esc(t(G, 'plExpense')) + '</div><div class="rows">' +
+      pl.expense.map(function(x){ return row(x, 'red', pl.totalExpense); }).join('') + '</div>';
+  }
+  if(!pl.income.length && !pl.expense.length) body = '<div class="mini">' + esc(t(G, 'plEmpty')) + '</div>';
+  body += '<div class="rows" style="margin-top:8px">' +
+    '<div class="r"><span>' + esc(t(G, 'plTotalIn')) + '</span><b class="teal">' + esc(money(G, pl.totalIncome)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'plTotalOut')) + '</span><b class="red">' + esc(money(G, pl.totalExpense)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'netProfit')) + '</span><b class="' + (pl.net >= 0 ? 'teal' : 'red') + '">' +
+      esc(moneySigned(G, pl.net)) + '</b></div></div>';
+  if(pl.biggest){
+    body += '<div class="mini" style="margin-top:8px;color:#ffb4b6">' + esc(t(G, 'plBiggest')
+      .replace('{what}', G.lang === 'en' ? pl.biggest.en : pl.biggest.ar)
+      .replace('{amount}', moneyShort(G, pl.biggest.amount))) + '</div>';
+  }
+  return card(t(G, 'plTitle'), seg + body);
+}
 function auditRows(G){
   var list = (G.audit || []).slice(-12).reverse();
   if(!list.length) return '<div class="mini">' + esc(t(G, 'auditClean')) + '</div>';
@@ -8780,47 +8960,111 @@ function viewSettings(G){
       esc(G.saveOk ? '✓' : t(G, 'notSaved')) + '</b></div></div>' +
     '<div class="btns" style="margin-top:8px"><button class="btn" onclick="newGameAsk()">' +
     esc(t(G, 'reset')) + '</button></div>');
-  /* النسخة الاحتياطية: الحفظ بيتنقل بين الملفات واللينكات */
+  /* النسخة الاحتياطية: الحفظ بيتنقل بين الملفات واللينكات.
+     دي أهم حاجة في الشاشة: اللعبة بتتفتح من ملف، ومكان الملف بيتغيّر مع
+     كل نسخة، فملف الحفظ على جهازه هو اللي بيعيش. */
   h += card(t(G, 'backup'), '<div class="mini">' + esc(t(G, 'backupNote')) + '</div>' +
     '<div class="btns" style="margin-top:9px">' +
       '<button class="btn gold" onclick="exportSave()">' + esc(t(G, 'exportSave')) + '</button>' +
       '<button class="btn" onclick="document.getElementById(&quot;importFile&quot;).click()">' + esc(t(G, 'importSave')) + '</button>' +
     '</div>' +
+    '<div class="btns" style="margin-top:6px">' +
+      '<button class="btn mini-btn" onclick="copySaveText()">' + esc(t(G, 'copySave')) + '</button>' +
+      '<button class="btn mini-btn" onclick="pasteSaveAsk()">' + esc(t(G, 'pasteSave')) + '</button>' +
+    '</div>' +
+    '<textarea id="saveText" placeholder="' + esc(t(G, 'saveTextHint')) + '" style="display:none;width:100%;height:90px;margin-top:8px;font-size:11px;direction:ltr"></textarea>' +
+    '<div class="mini" style="margin-top:6px">' + esc(t(G, 'lastExport')) + ': ' +
+      esc(G.lastExportAt ? fmtClock({simMinute: G.clock.simMinute}, G.lang) + ' · ' + t(G, 'day') + ' ' + dayOf(G.clock) : t(G, 'never')) + '</div>' +
     '<input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importSave(this)" />');
   return h;
 }
 /* تنزيل الحفظ كملف: بيشتغل من ملف محلي ومن لينك */
 function exportSave(){
   try {
-    var data = serialize(G);
+    var data = exportPayload(G);
+    var name = 'bank-ceo-day' + dayOf(G.clock) + '.json';
     var blob = new Blob([data], {type: 'application/json'});
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'bank-ceo-save-' + dayOf(G.clock) + '.json';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    toast(G, G.lang === 'en' ? 'Save file downloaded.' : 'ملف الحفظ اتنزّل.');
+    G.lastExportAt = Date.now();
+    saveNow();
+    toast(G, t(G, 'exported') + ' · ' + name);
+    render();
   } catch(e){
-    toast(G, G.lang === 'en' ? 'Could not write the file.' : 'الملف مكتوبش.');
+    /* لو التنزيل نفسه اتقفل (بيحصل جوه بعض تطبيقات الموبايل): نعرض النص
+       عشان ينسخه بيده بدل ما يفضل من غير نسخة */
+    showSaveText();
+    toast(G, t(G, 'exportCopyFallback'));
   }
+}
+/* نص الحفظ في خانة: ينسخه ويحفظه في نوتة أو يبعته لنفسه */
+function showSaveText(){
+  var ta = document.getElementById('saveText');
+  if(!ta) return null;
+  ta.style.display = 'block';
+  ta.value = exportPayload(G);
+  return ta;
+}
+function copySaveText(){
+  var ta = showSaveText();
+  if(!ta) return;
+  try { ta.select(); document.execCommand('copy'); } catch(e){}
+  G.lastExportAt = Date.now(); saveNow();
+  toast(G, t(G, 'exported'));
+  render();
+}
+function pasteSaveAsk(){
+  var ta = document.getElementById('saveText');
+  if(!ta) return;
+  if(ta.style.display === 'none' || !ta.value){
+    ta.style.display = 'block'; ta.value = '';
+    ta.focus();
+    toast(G, t(G, 'pasteHint'));
+    return;
+  }
+  restoreFromText(ta.value);
 }
 function importSave(input){
   var f = input && input.files && input.files[0];
   if(!f) return;
   var reader = new FileReader();
-  reader.onload = function(){
-    try {
-      var back = deserialize(String(reader.result));
-      G = back;
-      G.saveOk = saveGame(G);
-      toast(G, G.lang === 'en' ? 'Save restored.' : 'الحفظ رجع.');
-      render();
-    } catch(e){
-      toast(G, G.lang === 'en' ? 'That file is not a save.' : 'الملف ده مش حفظ.');
-    }
-  };
+  reader.onload = function(){ restoreFromText(String(reader.result)); };
   reader.readAsText(f);
+}
+/* الرجوع من نص: بنقرا الملف، بنقول رجع إيه بالظبط، وبنسأل قبل ما نستبدل
+   تقدم أحدث منه. مفيش استبدال في صمت. */
+function restoreFromText(text){
+  var r = readSaveFile(text, G);
+  if(!r.ok){
+    toast(G, r.why === 'empty' ? t(G, 'restoreEmpty')
+      : (r.why === 'json' || r.why === 'shape') ? t(G, 'restoreNotSave') : t(G, 'restoreBroken'));
+    return;
+  }
+  var info = r.info;
+  var mine = dayOf(G.clock);
+  if(info.day < mine){
+    var msg = t(G, 'restoreOlderAsk')
+      .replace('{day}', iso(String(info.day)))
+      .replace('{mine}', iso(String(mine)));
+    if(typeof confirm === 'function' && !confirm(msg)) return;
+  }
+  G = r.G;
+  G.saveOk = saveGame(G);
+  G.lastRestore = info;
+  var line = t(G, 'restoreDone')
+    .replace('{day}', iso(String(info.day)))
+    .replace('{bank}', info.bank || '')
+    .replace('{equity}', moneyShort(G, info.equity))
+    .replace('{entries}', iso(String(info.entries)))
+    .replace('{holdings}', iso(String(info.holdings)));
+  if(info.upgraded) line += ' · ' + t(G, 'restoreUpgraded').replace('{from}', iso(String(info.from))).replace('{to}', iso(String(SAVE_VERSION)));
+  if(!G.saveOk) line += ' · ' + t(G, 'restoreNotSaved');
+  toast(G, line);
+  render();
 }
 function daysLabel(G, n){
   if(n === 0) return G.lang === 'en' ? 'today' : 'النهاردة';
