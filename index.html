@@ -126,7 +126,7 @@ nav button.on{color:var(--gold2);background:rgba(212,175,55,.12)}
 .rate{font-size:20px;font-weight:800;color:var(--gold2);min-width:76px;text-align:center}
 .card .row .mini-btn{flex:0 0 auto}
 
-/* ===== شريط الدرجة: في الهيدر، في كل شاشة ===== */
+/* ===== شريط الدرجة: في الهيدر، في الرئيسية بس ===== */
 .rung-strip{margin-top:8px;background:linear-gradient(180deg,#141f33,#101a2b);border:1px solid var(--line);
   border-radius:12px;padding:7px 10px}
 .rung-strip.ready{border-color:var(--gold);box-shadow:0 0 0 1px rgba(212,175,55,.25) inset}
@@ -205,7 +205,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-sell", at: "bank-ceo-sell · 28 Dec 23:16"};
+var BUILD = {name: "bank-ceo-rung", at: "bank-ceo-rung · 28 Dec 23:20"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -7559,10 +7559,18 @@ function render(){
   renderNav(G);
   renderView(G, true);
 }
-/* شريط الدرجة: بيتحدّث مع الهيدر، وبيبان في كل شاشة — مش تقرير تفتحه */
+/* شريط الدرجة: في الرئيسية بس. باقي التابات ليها شغلها، والشريط مايلفّش
+   مع اللاعب في كل شاشة — بيتشال خالص من غير ما يسيب فراغ مكانه */
 function renderRung(G){
   var box = el('rungStrip');
-  if(!box || typeof ladderState !== 'function') return;
+  if(!box) return;
+  if(TAB !== 'dashboard'){
+    box.style.display = 'none';
+    box.innerHTML = '';          /* مفيش محتوى قديم يفضل مستني */
+    return;
+  }
+  box.style.display = '';
+  if(typeof ladderState !== 'function') return;
   var st = ladderState(G);
   var en = G.lang === 'en';
   var now = (st.rung + 1) + (en ? ' of ' : ' من ') + st.count + ' · ' + (en ? st.cur.en : st.cur.ar);
