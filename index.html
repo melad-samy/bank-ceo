@@ -173,6 +173,14 @@ svg.bank-map .map-open{cursor:pointer}
 .why-movers{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .why-chip{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:99px;
   padding:3px 8px;font-size:11px;color:var(--muted);white-space:nowrap}
+
+/* ورقة البيع: الأرقام قبل الضغطة، ثابتة فوق المحتوى */
+.sell-sheet{position:fixed;left:8px;right:8px;z-index:62;padding:10px 12px;border-radius:14px;background:#16233c;
+  border:1px solid #2b3d5e;box-shadow:0 18px 42px rgba(0,0,0,.66);box-sizing:border-box}
+.sell-sheet[hidden]{display:none}
+.sell-h{font-weight:800;font-size:13px;color:var(--gold2);margin-bottom:6px}
+.sell-sheet .rows .r{padding:3px 0}
+.sell-sheet .mini{color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -191,12 +199,13 @@ svg.bank-map .map-open{cursor:pointer}
   <div id="buildStamp" class="stamp"></div>
   <div id="saveWarn" style="display:none;margin:6px 12px;padding:8px 10px;border-radius:10px;background:#5a1f1a;color:#ffd9d2;font-size:12px;line-height:1.5"></div>
   <div id="speedSheet" class="speed-sheet" hidden></div>
+  <div id="sellSheet" class="sell-sheet" hidden></div>
 </header>
 <main id="view"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-speed", at: "bank-ceo-speed · 28 Dec 23:04"};
+var BUILD = {name: "typing-test", at: "typing-test · 28 Dec 23:16"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -714,6 +723,10 @@ var I18N = {
     bankSharePrice: 'سهم البنك', marketCap: 'القيمة السوقية', index: 'المؤشر',
     portfolio: 'المحفظة', holdingsCost: 'التكلفة', holdingsValue: 'القيمة دلوقتي',
     byCeo: 'مركزي', byTreasury: 'الخزينة',
+    sellAskTitle: 'بيع', sellPrice: 'السعر الفعلي', sellGross: 'إجمالي البيع', sellFee: 'العمولة',
+    sellNet: 'الصافي', sellGain: 'الربح/الخسارة المحققة', sellConfirm: 'أكّد البيع', cancel: 'إلغاء',
+    sellImpactNote: 'السعر أقل من السوق بـ{pct} عشان حجم الصفقة — ده اللي بتدفعه مقابل بيع المركز كله مرة واحدة.',
+    gainWord: 'ربح', lossWord: 'خسارة', whyClosedOnly: 'أرقام بيع الأوراق دي محسوبة على سعر التنفيذ — مش تقييم المحفظة.',
     whyTitle: 'ليه كسبت أو خسرت', whyMonth: 'الشهر ده', whyLastMonth: 'الشهر اللي فات',
     whyEmpty: 'مفيش حركة في الشهر ده لسه.', whyQuiet: 'مفيش حاجة غريبة: الدخل والمصاريف ماشيين زي عادتهم.',
     whyMargin: 'فوايد الودائع ({out}) أكبر من فوايد القروض ({in}) — الهامش مقلوب.',
@@ -884,6 +897,10 @@ var I18N = {
     bankSharePrice: 'Bank share', marketCap: 'Market cap', index: 'Index',
     portfolio: 'Portfolio', holdingsCost: 'Cost', holdingsValue: 'Value now',
     byCeo: 'Mine', byTreasury: 'Treasury',
+    sellAskTitle: 'Sell', sellPrice: 'Effective price', sellGross: 'Gross', sellFee: 'Commission',
+    sellNet: 'Net proceeds', sellGain: 'Realised gain/loss', sellConfirm: 'Confirm sell', cancel: 'Cancel',
+    sellImpactNote: 'Price is {pct} under the market because of the order size — that is what selling the whole position at once costs.',
+    gainWord: 'gain', lossWord: 'loss', whyClosedOnly: 'These securities numbers are at the execution price, not the portfolio mark.',
     whyTitle: 'Why you made or lost money', whyMonth: 'This month', whyLastMonth: 'Last month',
     whyEmpty: 'No movement this month yet.', whyQuiet: 'Nothing unusual: income and costs are running as usual.',
     whyMargin: 'Deposit interest ({out}) is bigger than loan interest ({in}) — the margin is upside down.',
@@ -4078,7 +4095,10 @@ var NEWS_DAYS = 3;
 var NEWS_JUMP = [0.008, 0.018];/* القفزة الأولى في لحظة الخبر */
 /* عمق السوق بالجنيه: صفقة قد كده بتبدأ تحرّك السعر ضدك */
 var DEPTH_POUNDS = 12000000;
-var MAX_IMPACT = 0.20;
+var MAX_IMPACT = 0.20;          /* أقصى ما يدفعه المشتري من فرق سعر */
+/* البيع مسموح ياخد خصم حجم أصغر بكتير من الشرا: لاعب رابح على سهم مينفعش
+   يتقفل له مركزه بخسارة محققة لمجرد إنه باع كله مرة واحدة */
+var MAX_SELL_IMPACT = 0.045;
 
 var NEWS_KINDS = [
   {key: 'beat',   ar: 'نتائج أعمال أحسن من المتوقع', en: 'Earnings beat',   dir: 1},
@@ -4216,7 +4236,10 @@ function bankMarketCap(G){
   return sh.price * sh.shares;
 }
 function listedOf(G, sym){
-  var B = G.bourse || newBourse(G);
+  /* السوق لازم يتثبت على اللعبة: من غير كده كل نداء كان بيبني سوق جديد
+     في الهوا، وأي تعديل على سعر كان بيروح مع الريح */
+  if(!G.bourse) G.bourse = newBourse(G);
+  var B = G.bourse;
   var c = null;
   B.list.forEach(function(x){ if(x.sym === sym) c = x; });
   return c;
@@ -4246,6 +4269,11 @@ function impactOf(c, gross){
   return Math.min(MAX_IMPACT, Math.pow(x, 1.5) * 0.02);
 }
 /* كمية الشراء: بالأسهم أو بالجنيه — هو اللي يختار */
+function sellImpactOf(c, gross){
+  if(!c || !c.depth || !(gross > 0)) return 0;
+  var x = gross / c.depth;
+  return Math.min(MAX_SELL_IMPACT, Math.pow(x, 1.2) * 0.015);
+}
 function buyQuote(G, sym, mode, value){
   var c = listedOf(G, sym);
   if(!c || !(value > 0)) return {qty: 0, cost: 0};
@@ -4270,8 +4298,6 @@ function buyStock(G, sym, qty, by){
   post(G.journal, 'شراء أسهم ' + c.sym, [
     {a: 'investments', d: cost}, {a: 'cash', c: cost}
   ], {at: G.clock.simMinute, branch: G.branches[0].id});
-  /* الصفقة نفسها بتحرك السعر لفوق شوية — اللي بعدك بيلاقيه أغلى */
-  c.price = Math.max(1, Math.round(c.price * (1 + impact * 0.6)));
   var own = by || 'ceo';
   var h = holdingOf(G, sym, own);
   if(!h){
@@ -4281,29 +4307,38 @@ function buyStock(G, sym, qty, by){
   }
   return {ok: true, cost: cost, qty: qty, fee: fee, impact: impact, price: exec};
 }
-function sellStock(G, sym, qty, by){
+/* عرض البيع: نفس الأرقام اللي هتتنفذ بالظبط، بتتعرض قبل التأكيد */
+function sellQuote(G, sym, qty, by){
   var c = listedOf(G, sym);
   var own = by || 'ceo';
   var h = holdingOf(G, sym, own);
-  if(!c || !h || qty <= 0 || qty > h.qty) return {ok: false, why: 'qty'};
-  var impact = impactOf(c, qty * c.price);
+  if(!c || !h || !(qty > 0) || qty > h.qty) return {ok: false, why: 'qty'};
+  var impact = sellImpactOf(c, qty * c.price);
   var exec = Math.max(1, Math.round(c.price * (1 - impact)));
   var gross = exec * qty;
   /* العمولة مابتاكلش الصفقة: لو الصفقة صغيرة، الحد الأدنى للعمولة بيتقصّر */
   var fee = Math.min(gross, commissionOn(gross));
-  var proceeds = gross - fee;
+  var net = gross - fee;
   var basis = Math.round(h.cost * (qty / h.qty));
-  var gain = proceeds - basis;
-  /* حماية الدفتر: أي رقم مش سليم مايتقيّدش أصلًا بدل ما يرمي قيد مش متوازن */
-  if(!isFinite(proceeds) || !isFinite(basis) || proceeds < 0 || basis < 0) return {ok: false, why: 'bad'};
-  var lines = [{a: 'cash', d: proceeds}, {a: 'investments', c: basis}];
+  if(!isFinite(net) || !isFinite(basis) || net < 0 || basis < 0) return {ok: false, why: 'bad'};
+  return {ok: true, sym: sym, qty: qty, quoted: c.price, price: exec, impact: impact,
+          gross: gross, fee: fee, net: net, basis: basis, gain: net - basis};
+}
+function sellStock(G, sym, qty, by){
+  var own = by || 'ceo';
+  var h = holdingOf(G, sym, own);
+  var c = listedOf(G, sym);
+  var q = sellQuote(G, sym, qty, own);
+  if(!q.ok) return {ok: false, why: q.why};
+  var gain = q.gain, net = q.net, fee = q.fee;
+  var lines = [{a: 'cash', d: net}, {a: 'investments', c: q.basis}];
   if(gain > 0) lines.push({a: 'tradingIncome', c: gain});
   else if(gain < 0) lines.push({a: 'tradingLoss', d: -gain});
   post(G.journal, (gain >= 0 ? 'بيع بربح ' : 'بيع بخسارة ') + c.sym, lines, {at: G.clock.simMinute, branch: h.branch});
   h.qty -= qty;
-  h.cost -= basis;
+  h.cost -= q.basis;
   if(h.qty === 0) G.holdings = G.holdings.filter(function(x){ return !(x.sym === sym && holdOwner(x) === own); });
-  return {ok: true, proceeds: proceeds, gain: gain, fee: fee};
+  return {ok: true, proceeds: net, gain: gain, fee: fee, price: q.price, impact: q.impact, basis: q.basis};
 }
 /* المحفظة: تكلفة، قيمة، ربح اليوم، والربح الكلي */
 function portfolio(G){
@@ -7794,6 +7829,8 @@ function whyCard(G){
     .replace('{what}', name(w.movers[0] || {ar: '', en: ''})).replace('{amount}', moneyShort(G, w.movers[0] ? Math.abs(w.movers[0].amount) : 0))
     .replace('{out}', moneyShort(G, w.totalExpense));
   h += '<div class="mini why-line">' + esc(line) + '</div>';
+  var hasTrading = w.movers.some(function(m){ return m.k === 'tradingIncome' || m.k === 'tradingLoss'; });
+  if(hasTrading) h += '<div class="mini">' + esc(t(G, 'whyClosedOnly')) + '</div>';
   if(!w.empty){
     h += '<div class="why-movers">' + w.movers.map(function(m){
       return '<span class="why-chip">' + esc(name(m)) + ' <b class="' + (m.amount >= 0 ? 'teal' : 'red') + '">' +
@@ -8864,7 +8901,7 @@ function viewBourse(G){
         '<b>' + esc(money(G, r.value)) + '</b>' +
         '<i class="' + (r.dayPL >= 0 ? 'teal' : 'red') + '">' + esc(t(G, 'todayPL')) + ' ' + esc(moneySigned(G, r.dayPL)) + '</i>' +
         '<i class="' + (r.pl >= 0 ? 'teal' : 'red') + '">' + esc(moneySigned(G, r.pl)) + '</i>' +
-        ' <button class="mini" style="background:var(--gold);color:#0b1220;border:0;border-radius:8px;padding:4px 8px;font-family:inherit;font-weight:800" onclick="sellAll(\'' + r.sym + '\',\'' + r.by + '\')">' +
+        ' <button class="mini" style="background:var(--gold);color:#0b1220;border:0;border-radius:8px;padding:4px 8px;font-family:inherit;font-weight:800" onclick="sellAsk(\'' + r.sym + '\',\'' + r.by + '\')">' +
         esc(t(G, 'sell')) + '</button></div>';
     }).join('') + '</div>');
   }
@@ -9000,15 +9037,86 @@ function doBuy(){
   toast(G, r.ok ? (t(G, 'bought') + ' ' + q.qty + ' · ' + money(G, r.cost)) : (r.why === 'cash' ? t(G, 'noCash') : t(G, 'cannotNow')));
   render();
 }
+/* ===== البيع: الأرقام قبل الضغطة =====
+   اللاعب كان بيدوس «بيع» فيتنفّذ على سعر فيه خصم حجم كبير، ويشوف خسارة
+   محققة في تاب التقارير وهو رابح على السهم. دلوقتي البيع بيعرض السعر
+   الفعلي والصافي والربح أو الخسارة قبل التأكيد، وبعدها يقول النتيجة. */
+var SELL_ASK = null;
+function sellAsk(sym, by){
+  sym = sym || shareSelOf(G);
+  by = by || 'ceo';
+  var h = sym ? holdingOf(G, sym, by) : null;
+  if(!h){ toast(G, t(G, 'cannotNow')); return; }
+  var q = sellQuote(G, sym, h.qty, by);
+  if(!q.ok){ toast(G, t(G, 'cannotNow')); return; }
+  SELL_ASK = {sym: sym, by: by, qty: h.qty};
+  var box = el('sellSheet');
+  if(!box) return;
+  var row = function(label, val, cls){
+    return '<div class="r"><span>' + esc(label) + '</span><b class="' + (cls || '') + '">' + esc(val) + '</b></div>';
+  };
+  box.innerHTML = '<div class="sell-h">' + esc(t(G, 'sellAskTitle')) + ' · ' + esc(sym) + ' · ' + q.qty + '</div>' +
+    '<div class="rows">' +
+      row(t(G, 'sellPrice'), money(G, q.price), q.impact > 0 ? 'red' : '') +
+      row(t(G, 'sellGross'), money(G, q.gross)) +
+      row(t(G, 'sellFee'), '− ' + money(G, q.fee)) +
+      row(t(G, 'sellNet'), money(G, q.net), 'teal') +
+      row(t(G, 'sellGain'), moneySigned(G, q.gain), q.gain >= 0 ? 'teal' : 'red') +
+    '</div>' +
+    ((Math.round(q.impact * 1000) / 10) >= 0.1
+      ? '<div class="mini">' + esc(t(G, 'sellImpactNote').replace('{pct}', (Math.round(q.impact * 1000) / 10) + '%')) + '</div>'
+      : '') +
+    '<div class="btns" style="margin-top:8px">' +
+      '<button class="btn gold" onclick="sellConfirm()">' + esc(t(G, 'sellConfirm')) + '</button>' +
+      '<button class="btn" onclick="sellCancel()">' + esc(t(G, 'cancel')) + '</button>' +
+    '</div>';
+  box.hidden = false;
+  sellSheetPlace();
+  document.addEventListener('click', sellOutside, true);
+  window.addEventListener('scroll', sellSheetPlace, {passive: true});
+}
+function sellSheetPlace(){
+  var box = el('sellSheet');
+  if(!box || box.hidden) return;
+  var head = document.querySelector('header');
+  var hb = head ? head.getBoundingClientRect().bottom : 60;
+  /* العرض من الـCSS (left/right 8px) مش محسوب في الجافاسكريبت: عرض
+     الشاشة المقروء في المتصفح مش دايمًا العرض الحقيقي */
+  box.style.top = Math.round(hb + 8) + 'px';
+}
+function sellOutside(e){
+  var box = el('sellSheet');
+  if(!box) return;
+  if(box.contains && box.contains(e.target)) return;
+  var t2 = e.target;
+  if(t2 && t2.closest && t2.closest('button')) return;   /* زرار البيع نفسه بيفتحها */
+  sellCancel();
+}
+function sellCancel(){
+  var box = el('sellSheet');
+  if(box){ box.hidden = true; box.innerHTML = ''; }
+  SELL_ASK = null;
+  document.removeEventListener('click', sellOutside, true);
+  window.removeEventListener('scroll', sellSheetPlace);
+}
+function sellConfirm(){
+  if(!SELL_ASK) return;
+  var a = SELL_ASK;
+  sellCancel();
+  var r = sellStock(G, a.sym, a.qty, a.by);
+  if(r.ok) saveNow();
+  toast(G, r.ok
+    ? (t(G, 'sold') + ' ' + a.sym + ' · ' + t(G, 'sellNet') + ' ' + money(G, r.proceeds) + ' · ' +
+       (r.gain >= 0 ? t(G, 'gainWord') : t(G, 'lossWord')) + ' ' + money(G, Math.abs(r.gain)))
+    : t(G, 'cannotNow'));
+  render();
+}
 function sellAll(sym, by){
   sym = sym || shareSelOf(G);
   by = by || 'ceo';
   var h = sym ? holdingOf(G, sym, by) : null;
   if(!h) return;
-  var r = sellStock(G, sym, h.qty, by);
-  if(r.ok) saveNow();
-  toast(G, r.ok ? (t(G, 'sold') + ' · ' + moneySigned(G, r.gain)) : t(G, 'cannotNow'));
-  render();
+  sellAsk(sym, by);
 }
 
 function viewWorld(G){ return emptyState(G, 'emptyWorld', 'worldWhy'); }
