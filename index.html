@@ -205,7 +205,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-rung", at: "bank-ceo-rung · 28 Dec 23:20"};
+var BUILD = {name: "bank-ceo-market2", at: "bank-ceo-market2 · 28 Dec 23:29"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -723,6 +723,7 @@ var I18N = {
     bankSharePrice: 'سهم البنك', marketCap: 'القيمة السوقية', index: 'المؤشر',
     portfolio: 'المحفظة', holdingsCost: 'التكلفة', holdingsValue: 'القيمة دلوقتي',
     byCeo: 'مركزي', byTreasury: 'الخزينة',
+    execPrice: 'سعر التنفيذ', aboveMarket: 'أعلى من السوق بـ{pct}٪ حجم',
     sellAskTitle: 'بيع', sellPrice: 'السعر الفعلي', sellGross: 'إجمالي البيع', sellFee: 'العمولة',
     sellNet: 'الصافي', sellGain: 'الربح/الخسارة المحققة', sellConfirm: 'أكّد البيع', cancel: 'إلغاء',
     sellImpactNote: 'السعر أقل من السوق بـ{pct} عشان حجم الصفقة — ده اللي بتدفعه مقابل بيع المركز كله مرة واحدة.',
@@ -897,6 +898,7 @@ var I18N = {
     bankSharePrice: 'Bank share', marketCap: 'Market cap', index: 'Index',
     portfolio: 'Portfolio', holdingsCost: 'Cost', holdingsValue: 'Value now',
     byCeo: 'Mine', byTreasury: 'Treasury',
+    execPrice: 'Execution price', aboveMarket: '{pct}% over market on size',
     sellAskTitle: 'Sell', sellPrice: 'Effective price', sellGross: 'Gross', sellFee: 'Commission',
     sellNet: 'Net proceeds', sellGain: 'Realised gain/loss', sellConfirm: 'Confirm sell', cancel: 'Cancel',
     sellImpactNote: 'Price is {pct} under the market because of the order size — that is what selling the whole position at once costs.',
@@ -4087,15 +4089,33 @@ var SECTOR_OF = {
   SWDY: 'صناعة ومقاولات', ORAS: 'صناعة ومقاولات',
   TMGH: 'عقار', EAST: 'سلع', ABUK: 'سلع', ETEL: 'اتصالات'
 };
-var HOT_DRIFT = 0.004;        /* القطاع الساخن: +٠.٧٪ في اليوم */
-var COLD_DRIFT = -0.003;      /* القطاع البارد: −٠.٤٪ */
+var HOT_DRIFT = 0.008;        /* القطاع الساخن: +١.٦٪ في اليوم */
+var COLD_DRIFT = -0.006;      /* القطاع البارد: −٠.٤٪ */
 var HOT_DAYS = 4;             /* القطاع بيلف كل ٤ أيام لعبة */
-var NEWS_DRIFT = 0.005;       /* الخبر بيفضل يدفع ٣ أيام: +١.٣٪ في اليوم */
+var NEWS_DRIFT = 0.012;       /* الخبر بيفضل يدفع ٣ أيام: +١.٨٪ في اليوم — إشارة أكبر من الضوضاء */
 var NEWS_DAYS = 3;
 var NEWS_JUMP = [0.008, 0.018];/* القفزة الأولى في لحظة الخبر */
-/* عمق السوق بالجنيه: صفقة قد كده بتبدأ تحرّك السعر ضدك */
-var DEPTH_POUNDS = 12000000;
-var MAX_IMPACT = 0.20;          /* أقصى ما يدفعه المشتري من فرق سعر */
+/* ===== عمق السوق =====
+   العمق كان رقم ثابت ١٢ مليون لكل سهم، فبنك حقوقه ٦٥ مليون ومركزه ٢٠ مليون
+   كان بيدخل بـ٤.٤٪ ويطلع بـ٤.٥٪ — يعني السوق مكانش بيدفع له، هو كان بيدفع
+   تمن حجمه. العمق بقى بيكبر مع البنك: السوق أكبر منه، والحجم لسه بيكلّف،
+   بس مش بياكل المكسب كله. */
+var DEPTH_POUNDS = 12000000;      /* أرضية: السوق مش بيصغر مهما صغر البنك */
+var DEPTH_EQUITY_MULT = 3.5;      /* وعمق كل سهم = ٣.٥ × حقوق الملكية */
+var DEPTH_MAX_POUNDS = 4000000000;
+function marketDepth(G){
+  var eq = 0;
+  try { eq = balanceSheet(G.journal).equity; } catch(e){ eq = 0; }
+  var pounds = Math.max(DEPTH_POUNDS, (eq / 100) * DEPTH_EQUITY_MULT);
+  return MONEY.fromPounds(Math.min(DEPTH_MAX_POUNDS, Math.round(pounds)));
+}
+/* العمق بيتحدّث مع حجم البنك — مرة في اليوم ومع أي تحميل */
+function refreshDepth(G){
+  if(!G.bourse || !G.bourse.list) return;
+  var d = marketDepth(G);
+  G.bourse.list.forEach(function(c){ c.depth = d; });
+}
+var MAX_IMPACT = 0.05;          /* أقصى ما يدفعه المشتري من فرق سعر */
 /* البيع مسموح ياخد خصم حجم أصغر بكتير من الشرا: لاعب رابح على سهم مينفعش
    يتقفل له مركزه بخسارة محققة لمجرد إنه باع كله مرة واحدة */
 var MAX_SELL_IMPACT = 0.045;
@@ -4126,7 +4146,7 @@ function newBourse(G){
             price: p, prev: p, hist: hist, fair: p,
             vol: c.vol, earn: c.earn, trend: (rng.next() - 0.45) * 0.05,
             momentum: 0, newsDrift: 0, newsLeft: 0,
-            depth: MONEY.fromPounds(DEPTH_POUNDS)};
+            depth: marketDepth(G)};
   });
   var hot = Object.keys(SECTOR_OF)[rng.int(0, 7)];
   return {index: 1000, prevIndex: 1000, list: list, day: 0, news: [], tick: 0,
@@ -4137,6 +4157,7 @@ function newBourse(G){
    والزخم بيكمّل — والباقي ضوضاء. اللاعب بيقرا التلاتة على الشاشة. */
 function bourseTick(G){
   var B = G.bourse || newBourse(G);
+  refreshDepth(G);      /* السوق بيكبر مع البنك */
   var rng = newRng((G.seed * 71 + G.clock.simMinute + 9001) >>> 0);
   var marketMove = (rng.next() - 0.47) * 0.02 * BOURSE_TICK_SCALE;
   var tickNo = (B.tick || 0);
@@ -4171,7 +4192,7 @@ function bourseTick(G){
     var sectorDrift = grp === B.hotSector ? HOT_DRIFT : (grp === B.coldSector ? COLD_DRIFT : 0);
     var newsPush = (c.newsLeft > 0) ? (c.newsDrift || 0) : 0;
     var perTick = (sectorDrift + newsPush) / BOURSE_TICKS_PER_DAY;
-    var noise = (rng.next() - 0.5) * c.vol * 2.6 * BOURSE_TICK_SCALE;
+    var noise = (rng.next() - 0.5) * c.vol * 1.4 * BOURSE_TICK_SCALE;
     /* الزخم بيتغذّى من الخبر والقطاع بس — مش من حركة السعر نفسه،
        وإلا يبقى فيه رد فعل إيجابي يخلّي السعر يطير */
     var move = marketMove + noise + perTick + (c.momentum || 0);
@@ -4186,7 +4207,7 @@ function bourseTick(G){
     c.hist.push(c.price);
     if(c.hist.length > HISTORY_TICKS) c.hist.shift();
     /* الزخم: اللي اتحرك بيكمّل شوية، وبيخبو تدريجيًا */
-    c.momentum = (c.momentum || 0) * 0.88 + (perTick + jump2) * 0.45;
+    c.momentum = (c.momentum || 0) * 0.86 + (perTick + jump2) * 0.30;
     if(c.newsLeft > 0) c.newsLeft--;
     /* القيمة العادلة بتتحرك ببطء مع أرباح الشركة وقطاعها */
     c.fair = Math.round((c.fair || c.price) * (1 + (c.earn / 240) * 0.01 + sectorDrift * 0.002));
@@ -4265,14 +4286,15 @@ function impactOf(c, gross){
   /* التكلفة بتكبر أسرع من حجم الصفقة (أس ١.٥): صفقة صغيرة تدفع القليل،
      وصفقة قد عمق السوق تدفع ٢٪، وأكبر من كده بتوجع — عشان الميزة تخف
      مع الحجم ومايتحولش السوق لماكينة فلوس */
+  /* خطّي مش أسّي: الفرق بيكبر مع نسبة الصفقة من السوق، وبسقف ٥٪ */
   var x = gross / c.depth;
-  return Math.min(MAX_IMPACT, Math.pow(x, 1.5) * 0.02);
+  return Math.min(MAX_IMPACT, x * 0.06);
 }
 /* كمية الشراء: بالأسهم أو بالجنيه — هو اللي يختار */
 function sellImpactOf(c, gross){
   if(!c || !c.depth || !(gross > 0)) return 0;
   var x = gross / c.depth;
-  return Math.min(MAX_SELL_IMPACT, Math.pow(x, 1.2) * 0.015);
+  return Math.min(MAX_SELL_IMPACT, x * 0.04);
 }
 function buyQuote(G, sym, mode, value){
   var c = listedOf(G, sym);
@@ -4392,6 +4414,7 @@ function ensureBourse(G){
     if(Array.isArray(c.hist) && c.hist.length > HISTORY_TICKS) c.hist = c.hist.slice(-HISTORY_TICKS);
   });
   if(B.tick == null) B.tick = (B.day || 0) * BOURSE_TICKS_PER_DAY;
+  refreshDepth(G);
   if(!G.holdings) G.holdings = [];
   if(!G.bank) G.bank = {name: 'بنك النيل', nameEn: 'Nile Bank'};
   /* سهم البنك بيتولد على قيمته الدفترية من أول لحظة. قبل كده كان بيتولد
@@ -8987,9 +9010,18 @@ function currentBuyQty(){
 function buyPreviewText(G, sym){
   if(!sym) return '';
   var q = buyQuote(G, sym, BUY_MODE, BUY_QTY);
-  return t(G, 'youBuy') + ' ' + q.qty + ' ' + t(G, 'sharesShort') + ' · ' + money(G, q.cost) +
+  var c = listedOf(G, sym);
+  var pct = q.qty > 0 ? Math.round(q.impact * 1000) / 10 : 0;
+  /* التكلفة المخفية بتتقال قبل الضغطة: سعر التنفيذ مقابل سعر السوق،
+     ونسبة الحجم من السوق — مش تكتشفها بعدين في الأرباح */
+  var txt = t(G, 'youBuy') + ' ' + q.qty + ' ' + t(G, 'sharesShort') + ' · ' + money(G, q.cost) +
     ' (' + t(G, 'commission') + ' ' + money(G, q.fee) + ')' +
     ' · ' + t(G, 'cashAfter') + ' ' + money(G, Math.max(0, bal(G.journal, 'cash') - q.cost));
+  if(q.qty > 0 && c){
+    txt += ' · ' + t(G, 'execPrice') + ' ' + money(G, q.price);
+    if(pct >= 0.1) txt += ' (' + t(G, 'aboveMarket').replace('{pct}', String(pct)) + ')';
+  }
+  return txt;
 }
 function updateBuyPreview(){
   var box = document.getElementById('buyPrev');
