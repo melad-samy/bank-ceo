@@ -46,11 +46,6 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0d152
 .hk b{font-size:13px;font-variant-numeric:tabular-nums}
 .hk span{font-size:11px;color:var(--gold2);font-weight:800}
 .stamp{font-size:10px;color:#6f7d94;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
-.speeds{display:flex;gap:6px;margin-top:8px}
-.speeds button{flex:1;background:var(--blue);border:1px solid var(--line);color:var(--muted);
-  border-radius:10px;padding:6px 0;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer}
-.speeds button:active{background:#1d2d4a;color:var(--gold2)}
-.speeds button.on{background:var(--gold);color:#0b1220;border-color:var(--gold)}
 main{padding:12px 12px 8px}
 .card{background:linear-gradient(170deg,#121d31,#0f1828);border:1px solid var(--line);
   border-radius:var(--r);padding:12px;margin-bottom:10px}
@@ -196,19 +191,12 @@ svg.bank-map .map-open{cursor:pointer}
   <div id="buildStamp" class="stamp"></div>
   <div id="saveWarn" style="display:none;margin:6px 12px;padding:8px 10px;border-radius:10px;background:#5a1f1a;color:#ffd9d2;font-size:12px;line-height:1.5"></div>
   <div id="speedSheet" class="speed-sheet" hidden></div>
-  <div class="speeds">
-    <button onclick="speedSet(0)" data-sp="0">❚❚</button>
-    <button onclick="speedSet(0.5)" data-sp="0.5">0.5x</button>
-    <button onclick="speedSet(1)" data-sp="1">1x</button>
-    <button onclick="speedSet(2)" data-sp="2">2x</button>
-    <button onclick="speedSet(4)" data-sp="4">4x</button>
-  </div>
 </header>
 <main id="view"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-why", at: "bank-ceo-why · 28 Dec 23:01"};
+var BUILD = {name: "bank-ceo-speed", at: "bank-ceo-speed · 28 Dec 23:04"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -7635,10 +7623,14 @@ function renderHeader(G){
   renderRung(G);
   var sp = el('speedTag');
   if(sp) sp.textContent = G.clock.speed ? (G.clock.speed + 'x') : t(G, 'paused');
-  var spd = document.querySelectorAll('.speeds button');
-  for(var si = 0; si < spd.length; si++){
-    var on = Number(spd[si].getAttribute('data-sp')) === (G.clock.speed || 0);
-    spd[si].className = on ? 'on' : '';
+  /* مفيش صف سرعات دايم في الهيدر: الدايرة هي الزرار الوحيد، والشيت
+     هو اللي بيتفتح منها. بنعلّم المختار جواه لو كان مفتوح */
+  var sheet = el('speedSheet');
+  if(sheet && !sheet.hidden){
+    var sb = sheet.querySelectorAll('button[data-sp]');
+    for(var si = 0; si < sb.length; si++){
+      sb[si].className = Number(sb[si].getAttribute('data-sp')) === (G.clock.speed || 0) ? 'on' : '';
+    }
   }
 }
 /* ===== شيت السرعة =====
@@ -7655,7 +7647,7 @@ function speedSheet(ev){
   sheet.innerHTML = SPEED_STEPS.map(function(v){
     var on = (G.clock.speed || 0) === v;
     var label = v === 0 ? (en ? 'Pause' : 'إيقاف') : (v + 'x');
-    return '<button class="' + (on ? 'on' : '') + '" onclick="speedPick(' + v + ', event)">' + esc(label) + '</button>';
+    return '<button data-sp="' + v + '" class="' + (on ? 'on' : '') + '" onclick="speedPick(' + v + ', event)">' + esc(label) + '</button>';
   }).join('');
   sheet.hidden = false;
   speedSheetPlace();
