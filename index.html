@@ -259,7 +259,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-cardfix2", at: "bank-ceo-cardfix2 · 29 Dec 19:28", stage: 3};
+var BUILD = {name: "bank-ceo-projsale", at: "bank-ceo-projsale · 29 Dec 19:33", stage: 3};
 var BUILD_STAGE = 3;
 /* ==== js/money.js ==== */
 'use strict';
@@ -788,7 +788,12 @@ var I18N = {
     pctOfCost: 'نسبة من التكلفة',
     worldWhy: 'هنا هيبقى الاقتصاد: التضخم، سعر الفائدة، والدورة اللي بتغيّر كل حساب في اللعبة.', totalCost: 'التكلفة الكلية', bankShare: 'نصيب البنك',
     leftIn: 'لسه جوه', expectedReturn: 'العائد المتوقع', monthsIn: 'شهور',
-    recovered: 'اتغطى', phBuild: 'تحت الإنشاء', phOperating: 'بيشتغل', phDone: 'خلص', phFailed: 'وقع',
+    recovered: 'اتغطى', phBuild: 'تحت الإنشاء', phOperating: 'بيشتغل', phDone: 'خلص', phFailed: 'وقع', phSold: 'مبيع',
+    projSell: 'بيع الحصة', projSellTitle: 'بيع حصة مشروع', projSold: 'الحصة اتباعت', soldFor: 'اتباعت بـ',
+    sellBook: 'الأصل في الدفاتر', sellGiveUp: 'العائد اللي بتسيبه', sellMonthsLeft: 'فاضل',
+    sellNow: 'كاش النهاردة',
+    sellDiscount: 'الخصم',
+    sellWhy: 'المشتري بياخد الحصة والمخاطرة والعائد الجاي، وإنت بتاخد الكاش النهاردة. الخصم بيكبر لما المشروع لسه بيتبني أو متأخر، وبيصغر لما بيشتغل وبيحصل.',
     delayed: 'متأخر', partnerLeft: 'الشريك مشي',
     bankSharePrice: 'سهم البنك', marketCap: 'القيمة السوقية', index: 'المؤشر',
     portfolio: 'المحفظة', holdingsCost: 'التكلفة', holdingsValue: 'القيمة دلوقتي',
@@ -1009,7 +1014,12 @@ var I18N = {
     pctOfCost: 'Share of cost',
     worldWhy: 'This is where the economy lives: inflation, policy rate, and the cycle that changes every number in the game.', totalCost: 'Total cost', bankShare: 'Bank share',
     leftIn: 'Still in', expectedReturn: 'Expected return', monthsIn: 'months',
-    recovered: 'Recovered', phBuild: 'Building', phOperating: 'Operating', phDone: 'Done', phFailed: 'Failed',
+    recovered: 'Recovered', phBuild: 'Building', phOperating: 'Operating', phDone: 'Done', phFailed: 'Failed', phSold: 'Sold',
+    projSell: 'Sell the stake', projSellTitle: 'Sell a project stake', projSold: 'Stake sold', soldFor: 'Sold for',
+    sellBook: 'Book value', sellGiveUp: 'Return you give up', sellMonthsLeft: 'Months left',
+    sellNow: 'Cash today',
+    sellDiscount: 'Discount',
+    sellWhy: 'The buyer takes the stake, the risk and the return still to come; you take the cash today. The discount widens while the project is still building or late, and narrows once it is operating and paying.',
     delayed: 'Delayed', partnerLeft: 'Partner left',
     bankSharePrice: 'Bank share', marketCap: 'Market cap', index: 'Index',
     portfolio: 'Portfolio', holdingsCost: 'Cost', holdingsValue: 'Value now',
@@ -4553,11 +4563,17 @@ function cardMenu(G){
   cardDesigns(G).forEach(function(d){ if(!d.withdrawn) menu.push({key: d.key, w: cardDesignPull(G, d)}); });
   return menu;
 }
-/* الطلب على تصميمه: رسوم سنوية أرخص = كروت أكتر */
+/* الطلب على تصميمه: رسوم سنوية أرخص = كروت أكتر.
+   المنحنى كان خط مستقيم بيوصل صفر عند ١٢٠٠ جنيه، فزيادة ٣٠٠ جنيه كانت
+   بتقتل المنتج بدل ما تضعّفه — والقيمة اللي بقت صفر كانت تبان عطل.
+   بقى مرونة ناعمة: (٩٠٠ / الرسوم)^١.٥ — بتضعف مع السعر وبتقوى مع الرخص،
+   وبتحافظ على سيل صغير (٥٪) عند أي سعر عشان السوق ما يموتش فجأة. */
 function cardDesignPull(G, d){
   var ref = 900;                        /* الرسوم السنوية المرجعية للسوق */
-  var p = 1 + 3 * (ref - (d.annualP || 0)) / ref;
-  return Math.max(0.05, Math.min(3, p));
+  var fee = Math.max(0, d.annualP || 0);
+  if(fee <= 0) return 3;
+  var p = Math.pow(ref / fee, 1.5);
+  return Math.max(0.05, Math.min(3, Math.round(p * 1000) / 1000));
 }
 function launchCardDesign(G){
   var d = cardDraft(G);
@@ -5355,7 +5371,7 @@ function projectTick(G){
   var at = G.clock.simMinute;
   var rng = newRng((G.seed * 53 + at * 11 + 6061) >>> 0);
   (G.projects || []).forEach(function(p){
-    if(p.phase === 'done' || p.phase === 'failed') return;
+    if(p.phase === 'done' || p.phase === 'failed' || p.phase === 'sold') return;
     p.monthsIn = (p.monthsIn || 0) + 1;
     if(p.phase === 'build'){
       if(rng.next() < p.delayRisk * 0.25 && p.status !== 'delayed'){
@@ -5373,9 +5389,11 @@ function projectTick(G){
           /* مفيش سيولة تكفي: المشروع بيتوقف وتتحمل خسارته */
           p.phase = 'failed';
           p.status = 'failed';
+          var stop = Math.max(0, p.exposure || 0);
           post(G.journal, 'إيقاف مشروع — ' + p.company, [
-            {a: 'provision', d: p.exposure}, {a: p.equity ? 'projects' : 'loans', c: p.exposure}
+            {a: 'provision', d: stop}, {a: p.equity ? 'projects' : 'loans', c: stop}
           ], {at: at, branch: p.branch});
+          p.exposure = 0;
           if(!G.history) raiseProjectFailCard(G, p);
           return;
         }
@@ -5408,14 +5426,31 @@ function projectTick(G){
     if(rng.next() < 0.012){
       p.phase = 'failed';
       p.status = 'failed';
-      var lost = Math.max(0, p.exposure - p.returned);
+      /* الخسارة = اللي لسه على الدفاتر كله. العائد اللي اتحصّل دخل
+         اتسجل في الأرباح، فمينفعش يقلل الأصل — وإلا يفضل أصل وهمي
+         بقيمة العائد اللي اتاخد. */
+      var lost = Math.max(0, p.exposure || 0);
       post(G.journal, 'خسارة مشروع — ' + p.company, [
         {a: 'provision', d: lost}, {a: p.equity ? 'projects' : 'loans', c: lost}
       ], {at: at, branch: p.branch});
+      p.exposure = 0;
       if(!G.history) raiseProjectFailCard(G, p);
       return;
     }
-    if(p.monthsIn >= p.termMonths){ p.phase = 'done'; }
+    if(p.monthsIn >= p.termMonths){
+      p.phase = 'done';
+      /* استرداد أصل المشروع: الفلوس اللي على الدفاتر بترجع خزنة.
+         قبل كده المشروع كان بيخلص وأصله بيفضل على الميزانية للأبد —
+         أصل وهمي بيكبر مع كل مشروع بيخلص. */
+      var back = Math.max(0, p.exposure || 0);
+      if(back > 0){
+        post(G.journal, 'استرداد أصل مشروع — ' + p.company, [
+          {a: 'cash', d: back}, {a: p.equity ? 'projects' : 'loans', c: back}
+        ], {at: at, branch: p.branch});
+        p.exposure = 0;
+        p.repaid = back;
+      }
+    }
   });
 }
 function raiseProjectFailCard(G, p){
@@ -5428,8 +5463,9 @@ function raiseProjectFailCard(G, p){
 }
 /* أرقام الشاشة: كم دخل، كم رجع، وكم في الخطر */
 function projectBook(G){
-  var out = {count: 0, committed: 0, returned: 0, atRisk: 0, failed: 0, operating: 0, build: 0};
+  var out = {count: 0, committed: 0, returned: 0, atRisk: 0, failed: 0, operating: 0, build: 0, sold: 0};
   (G.projects || []).forEach(function(p){
+    if(p.phase === 'sold'){ out.sold++; return; }
     out.count++;
     out.committed += p.exposure;
     out.returned += p.returned || 0;
@@ -5516,6 +5552,93 @@ function investProject(G, id, amount, asEquity){
   G.projectMarket = (G.projectMarket || []).filter(function(x){ return x.id !== id; });
   refreshProjectMarket(G);
   return {ok: true, project: p};
+}
+
+/* ===== بيع الحصة: سوق بيشتري نصيب البنك =====
+   الرئيس مش مضطر يقعد لحد آخر المشروع. حد تاني بياخد الحصة والمخاطرة
+   والعائد اللي جاي، والبنك بياخد كاش النهاردة. السعر من القيمة المتوقعة
+   المتبقية (الأصل + العائد اللي جاي) مخصوم منها: قيمة الوقت، وإن المشروع
+   لسه بيتبني ومفيش دخل، وإنه متأخر أو الشريك مشي، ومخاطره الذاتية.
+   الخصم بيكبر مع المخاطرة — مش رقم ثابت. */
+function projectMonthsLeft(p){
+  if(!p || p.phase === 'done' || p.phase === 'failed' || p.phase === 'sold') return 0;
+  return Math.max(0, (p.termMonths || 0) - (p.monthsIn || 0));
+}
+function projectSellDiscount(p){
+  var d = 0.05;                                  /* قيمة الوقت */
+  if(p.phase === 'build') d += 0.15;             /* بيتبني: مفيش دخل لسه */
+  else if(p.phase === 'operating') d += 0.02;    /* بيشتغل وبيحصل */
+  if(p.status === 'delayed') d += 0.08;
+  if(p.status === 'partner_left') d += 0.06;
+  d += Math.min(0.20, ((p.delayRisk || 0) + (p.overrunRisk || 0) + (p.partnerRisk || 0)) * 0.25);
+  return Math.round(Math.min(0.45, d) * 1000) / 1000;
+}
+/* العرض: كاش النهاردة، واللي بتسيبه، وأسوأ حالة */
+function projectSellQuote(G, p){
+  if(!p || p.phase === 'sold' || p.phase === 'done' || p.phase === 'failed') return {ok: false, why: 'gone'};
+  var carrying = Math.max(0, p.exposure || 0);
+  if(carrying <= 0) return {ok: false, why: 'gone'};
+  var left = projectMonthsLeft(p);
+  var factor = p.status === 'delayed' ? 0.6 : 1;
+  var monthly = Math.round(carrying * ((p.expectedReturn || 0) / 12) * factor);
+  var remaining = monthly * left;
+  var expected = carrying + remaining;
+  var discount = projectSellDiscount(p);
+  var price = Math.max(0, Math.round(expected * (1 - discount)));
+  return {ok: true, carrying: carrying, monthsLeft: left, monthly: monthly, remaining: remaining,
+    expected: expected, discount: discount, price: price, gain: price - carrying,
+    worst: projectWorstCase(p), phase: p.phase, status: p.status};
+}
+/* البيع: كاش في الخزنة، والأصل بيخرج من الدفاتر، والفرق ربح/خسارة بيع أصل */
+function sellProject(G, p){
+  var q = projectSellQuote(G, p);
+  if(!q.ok) return q;
+  var at = G.clock.simMinute;
+  var lines = [{a: 'cash', d: q.price}, {a: p.equity ? 'projects' : 'loans', c: q.carrying}];
+  if(q.gain > 0) lines.push({a: 'assetGain', c: q.gain});
+  else if(q.gain < 0) lines.push({a: 'assetLoss', d: -q.gain});
+  post(G.journal, 'بيع حصة مشروع — ' + p.company, lines, {at: at, branch: p.branch});
+  p.soldAt = at;
+  p.soldPrice = q.price;
+  p.soldDiscount = q.discount;
+  p.soldCarrying = q.carrying;
+  p.soldShare = p.share;
+  p.phase = 'sold';
+  p.status = 'ok';
+  p.share = 0;
+  p.exposure = 0;                    /* مفيش مطالبة وهمية بعد كده */
+  return {ok: true, price: q.price, carrying: q.carrying, gain: q.gain, quote: q};
+}
+
+/* ===== تسوية مرة واحدة: أصل المشاريع اللي خلصت أو وقعت =====
+   المشروع كان لما يخلص أصله يفضل على الميزانية للأبد — المشروع خلص وفلوسه
+   ما رجعتش للخزنة. واللي بيقع كان بيتشال منه (الأصل − العائد اللي اتاخد)،
+   فيفضل أصل وهمي بقيمة العائد. التسوية بترجّع أصل المكتمل كاش، وبتشيل أصل
+   الواقع بخسارة (مفيش كاش — الأصل هو اللي بيتشال). مرة واحدة، وبقيد ظاهر. */
+function projectPrincipalBack(G){
+  if(!G || !G.journal || G.projPrincipalBack) return null;
+  var at = G.clock ? G.clock.simMinute : 0;
+  var out = {n: 0, back: 0, cleared: 0};
+  (G.projects || []).forEach(function(p){
+    var left = Math.max(0, Math.round(p.exposure || 0));
+    if(left <= 0) return;
+    if(p.phase === 'done'){
+      post(G.journal, 'استرداد أصل مشروع مكتمل — ' + p.company, [
+        {a: 'cash', d: left}, {a: p.equity ? 'projects' : 'loans', c: left}
+      ], {at: at, branch: p.branch});
+      p.repaid = (p.repaid || 0) + left;
+      p.exposure = 0;
+      out.n++; out.back += left;
+    } else if(p.phase === 'failed'){
+      post(G.journal, 'تسوية أصل مشروع واقع — ' + p.company, [
+        {a: 'provision', d: left}, {a: p.equity ? 'projects' : 'loans', c: left}
+      ], {at: at, branch: p.branch});
+      p.exposure = 0;
+      out.n++; out.cleared += left;
+    }
+  });
+  G.projPrincipalBack = {at: at, n: out.n, back: out.back, cleared: out.cleared};
+  return out;
 }
 
 /* ==== js/bourse.js ==== */
@@ -8826,6 +8949,11 @@ function migrate(G){
     G.version = 8;
     fixed.push('products');
   }
+  /* تسوية مرة واحدة لأصول المشاريع اللي خلصت (أو وقعت) ولسه على الدفاتر */
+  if(typeof projectPrincipalBack === 'function'){
+    var pb = projectPrincipalBack(G);
+    if(pb && pb.n) fixed.push('project-principal');
+  }
   if(!G.projectMarket || !G.projectMarket.length){
     if(typeof refreshProjectMarket === 'function' && G.clock) refreshProjectMarket(G);
   }
@@ -10311,17 +10439,20 @@ function withdrawCert(key){
   toast(G, r.ok ? t(G, 'certWithdrawn') : t(G, 'cannotNow'));
   saveNow(); render(true);
 }
+/* ستيبر الشهادة بيكتب على مسودة الشهادة بس.
+   كان مستعمل في مصمّم الكروت كمان، فكل + و− كان بيحرّك مسودة الشهادة
+   والكارت ما بيتحركش خالص. دلوقتي كل شاشة ليها ستيبرها. */
 function certStepper(G, label, key, step, text){
-  return '<div class="r"><span>' + esc(label) + '</span><b>' + esc(text) + '</b>' +
-    '<span class="btns" style="display:inline-flex;gap:4px;margin-inline-start:6px">' +
-    '<button class="btn mini-btn" onclick="certDraftStep(\'' + key + '\',' + (-step) + ')">−</button>' +
-    '<button class="btn mini-btn" onclick="certDraftStep(\'' + key + '\',' + step + ')">+</button></span></div>';
+  return stepperHtml('certDraftStep', label, key, step, text);
 }
 function cardStepper(G, label, key, step, text){
+  return stepperHtml('cardDraftStep', label, key, step, text);
+}
+function stepperHtml(fn, label, key, step, text){
   return '<div class="r"><span>' + esc(label) + '</span><b>' + esc(text) + '</b>' +
     '<span class="btns" style="display:inline-flex;gap:4px;margin-inline-start:6px">' +
-    '<button class="btn mini-btn" onclick="cardDraftStep(\'' + key + '\',' + (-step) + ')">−</button>' +
-    '<button class="btn mini-btn" onclick="cardDraftStep(\'' + key + '\',' + step + ')">+</button></span></div>';
+    '<button class="btn mini-btn" onclick="' + fn + '(\'' + key + '\',' + (-step) + ')">−</button>' +
+    '<button class="btn mini-btn" onclick="' + fn + '(\'' + key + '\',' + step + ')">+</button></span></div>';
 }
 function certDesignerCard(G){
   var d = certDraft(G);
@@ -10743,7 +10874,7 @@ function viewEconomy(G){
 
 /* ================= شاشة المشاريع ================= */
 function phaseLabel(G, p){
-  var map = {build: 'phBuild', operating: 'phOperating', done: 'phDone', failed: 'phFailed'};
+  var map = {build: 'phBuild', operating: 'phOperating', done: 'phDone', failed: 'phFailed', sold: 'phSold'};
   return t(G, map[p.phase] || 'phBuild');
 }
 var PROJ_MODE = 'loan';            /* loan | equity */
@@ -10791,6 +10922,54 @@ function investNow(id){
   else msg = t(G, 'cashShort');
   toast(G, msg);
   saveNow(); render();
+}
+/* ===== بيع حصة مشروع =====
+   نفس شكل معاينة الاستثمار: بيعرض كاش النهاردة، واللي بيسيبه، وأسوأ حالة،
+   وبعدين يأكد. السعر من المحرك نفسه اللي بيحسب العقد. */
+function projectById(G, id){
+  return (G.projects || []).filter(function(p){ return p.id === id; })[0] || null;
+}
+var PROJ_SELL = null;
+function projectSellAsk(id){
+  var p = projectById(G, id);
+  if(!p){ toast(G, t(G, 'cannotNow')); return; }
+  var q = projectSellQuote(G, p);
+  if(!q.ok){ toast(G, t(G, 'cannotNow')); return; }
+  PROJ_SELL = id;
+  var box = el('sellSheet');
+  if(!box) return;
+  var row = function(label, val, cls){
+    return '<div class="r"><span>' + esc(label) + '</span><b class="' + (cls || '') + '">' + esc(val) + '</b></div>';
+  };
+  box.innerHTML = '<div class="sell-h">' + esc(t(G, 'projSellTitle')) + ' · ' + esc(G.lang === 'en' ? p.companyEn : p.company) + '</div>' +
+    '<div class="rows">' +
+      row(t(G, 'sellNow'), money(G, q.price), 'teal') +
+      row(t(G, 'sellBook'), money(G, q.carrying)) +
+      row(t(G, 'sellGain'), moneySigned(G, q.gain), q.gain >= 0 ? 'teal' : 'red') +
+      row(t(G, 'sellGiveUp'), money(G, q.remaining), 'gold') +
+      row(t(G, 'sellMonthsLeft'), q.monthsLeft + ' ' + t(G, 'monthsShort')) +
+      row(t(G, 'sellDiscount'), (Math.round(q.discount * 1000) / 10) + '%', q.discount > 0.2 ? 'red' : '') +
+      row(t(G, 'worstCase'), money(G, q.worst), 'red') +
+    '</div>' +
+    '<div class="mini">' + esc(t(G, 'sellWhy')) + '</div>' +
+    '<div class="btns" style="margin-top:8px">' +
+      '<button class="btn gold" onclick="projectSellConfirm()">' + esc(t(G, 'sellConfirm')) + '</button>' +
+      '<button class="btn" onclick="sellCancel()">' + esc(t(G, 'cancel')) + '</button>' +
+    '</div>';
+  box.hidden = false;
+  sellSheetPlace();
+  document.addEventListener('click', sellOutside, true);
+  window.addEventListener('scroll', sellSheetPlace, {passive: true});
+}
+function projectSellConfirm(){
+  var p = PROJ_SELL ? projectById(G, PROJ_SELL) : null;
+  PROJ_SELL = null;
+  if(!p){ sellCancel(); return; }
+  var r = sellProject(G, p);
+  sellCancel();
+  if(!r.ok){ toast(G, t(G, 'cannotNow')); return; }
+  toast(G, t(G, 'projSold') + ' · ' + moneyShort(G, r.price));
+  saveNow(); render(true);
 }
 function viewProjects(G){
   var bk = projectBook(G);
@@ -10878,6 +11057,15 @@ function viewProjects(G){
       '</div>' +
       '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="mini">' + esc(t(G, 'recovered')) + ' ' + pct + '%</div>' +
+      (p.phase === 'sold'
+        ? '<div class="mini teal" style="margin-top:6px">' + esc(t(G, 'soldFor')) + ' ' +
+          esc(money(G, p.soldPrice || 0)) + ' · ' + esc(t(G, 'sellBook')) + ' ' + esc(money(G, p.soldCarrying || 0)) +
+          ' · ' + esc(t(G, 'sellDiscount')) + ' ' + (Math.round((p.soldDiscount || 0) * 1000) / 10) + '%</div>'
+        : (p.exposure > 0
+          ? '<div class="btns" style="margin-top:8px">' +
+            '<button class="btn gold" onclick="projectSellAsk(\'' + p.id + '\')">' + esc(t(G, 'projSell')) + '</button>' +
+            '</div>'
+          : '')) +
     '</div>';
   });
   /* المعاينة بتبدأ محسوبة لأول فرصة */
