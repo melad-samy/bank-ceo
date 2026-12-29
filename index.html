@@ -259,8 +259,8 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-designer", at: "bank-ceo-designer · 29 Dec 18:38", stage: 1};
-var BUILD_STAGE = 1;
+var BUILD = {name: "bank-ceo-services", at: "bank-ceo-services · 29 Dec 19:00", stage: 3};
+var BUILD_STAGE = 3;
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -3595,6 +3595,7 @@ function matureDeposits(G){
   var keep = [];
   G.deposits.forEach(function(d){
     if(d.kind === 'cert'){ keep.push(d); return; }   /* الشهادات ليها مسارها هي */
+    if(d.kind === 'program'){ keep.push(d); return; }  /* فلوت البرامج بيتظبط شهرياً، مش عميل بيسحب */
     var days = (at - (d.openedAt || 0)) / TIME.MINUTES_PER_DAY;
     var term = d.term || 0;
     var out = false;
@@ -4479,7 +4480,7 @@ var PROGRAMS = [
   {key: 'atm', ar: 'شبكة ماكينات ATM', en: 'ATM network',
    unitAr: 'ماكينة', unitEn: 'machine',
    capexP: 45000, startUnits: 8, capPerBranch: 25, growth: 0.05,
-   feeP: 0, feePerWithdrawalP: 5, withdrawalsPerMonth: 1400, serviceP: 4500,
+   feeP: 0, feePerWithdrawalP: 5, withdrawalsPerMonth: 1800, serviceP: 4500,
    floatP: 180000, floatRate: 0.01,
    note: 'ماكينة صراف: رسوم سحب بسيطة، وتعبئة كاش غالية — والفلوس اللي بتتسحب بتقعد عندك'}
 ];
@@ -4556,7 +4557,7 @@ function programFloat(G, p, st){
   if(!dep){
     if(target <= 0) return 0;
     dep = {id: 'd' + (++G.seq.dep), customer: p.ar, customerEn: p.en, product: p.key,
-      term: 0, principal: 0, branch: (G.branches[0] || {}).id, rate: p.floatRate,
+      kind: 'program', term: 0, principal: 0, branch: (G.branches[0] || {}).id, rate: p.floatRate,
       openedAt: G.clock.simMinute, lastAccrual: G.clock.simMinute};
     G.deposits.push(dep);
     st.floatDep = dep.id;
@@ -6057,6 +6058,8 @@ function triggerRun(G, fraction, why){
   var frac = Math.max(0.03, Math.min(0.45, fraction || 0.12));
   var pulled = 0, short = 0;
   G.deposits = (G.deposits || []).filter(function(d){
+    /* فلوت البرامج مش وديعة عميل: السحب الجماعي مش بيمسّه */
+    if(d.kind === 'program') return true;
     var take = Math.round(d.principal * frac);
     if(take <= 0) return true;
     var cash = Math.max(0, bal(G.journal, 'cash'));
