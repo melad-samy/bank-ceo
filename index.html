@@ -205,7 +205,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-market2", at: "bank-ceo-market2 · 28 Dec 23:29"};
+var BUILD = {name: "bank-ceo-branch", at: "bank-ceo-branch · 29 Dec 18:04"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -276,7 +276,9 @@ var ACCOUNTS = {
   opex:        {type: 'X', ar: 'مصاريف تشغيل',       en: 'Operating expenses'},
   provision:   {type: 'X', ar: 'مخصصات',             en: 'Provisions'},
   tradingLoss: {type: 'X', ar: 'خسائر بيع أوراق',    en: 'Trading losses'},
-  fines:       {type: 'X', ar: 'غرامات رقابية',      en: 'Regulatory fines'}
+  fines:       {type: 'X', ar: 'غرامات رقابية',      en: 'Regulatory fines'},
+  assetGain:   {type: 'I', ar: 'أرباح بيع أصول',     en: 'Gains on asset sales'},
+  assetLoss:   {type: 'X', ar: 'خسائر بيع أصول',     en: 'Losses on asset sales'}
 };
 
 function newJournal(){
@@ -515,6 +517,7 @@ var TIME = {
   /* معدل التحويل: كل دقيقة حقيقية = كام دقيقة في اللعبة */
   SIM_MINUTES_PER_REAL_MINUTE: 48,      /* دقيقة حقيقية = 48 دقيقة لعبة (0.8 ساعة)، واليوم = 30 دقيقة حقيقية */
   MINUTES_PER_DAY: 1440,
+  DAYS_PER_MONTH: 30,                   /* الشهر ٣٠ يوم لعبة — البنود الشهرية بتتحسب عليه */
   HOUR: 60,
   /* سقف التقدّم وانت برة اللعبة: 7 أيام لعبة */
   OFFLINE_CAP_MINUTES: 1440 * 7,
@@ -723,12 +726,22 @@ var I18N = {
     bankSharePrice: 'سهم البنك', marketCap: 'القيمة السوقية', index: 'المؤشر',
     portfolio: 'المحفظة', holdingsCost: 'التكلفة', holdingsValue: 'القيمة دلوقتي',
     byCeo: 'مركزي', byTreasury: 'الخزينة',
+    rentOption: 'إيجار:', ownOption: 'تمليك:', rentIt: 'استأجر', ownIt: 'امتلك',
+    breakEven: 'التمليك بيغلب الإيجار بعد {n} شهر', ownedTag: 'مِلك', rentedTag: 'إيجار',
+    maintenanceShort: 'صيانة', sellBranch: 'بيع الفرع', salePrice: 'سعر البيع', bookValue: 'القيمة الدفترية',
+    saleGain: 'الربح/الخسارة', movedBook: 'الكتاب اللي هينتقل (ودائع/قروض)',
+    sellBranchNote: 'الودائع والقروض والفريق هينتقلوا لفرع {host} — مفيش حاجة بتختفي من الدفتر.',
+    sellConfirm: 'أكّد البيع', branchSold: 'الفرع اتباع', rentedCantSell: 'الفرع المؤجّر مابيتباعش — بيتقفل بس',
+    lastBranchCantSell: 'ده آخر فرع — مينفعش يتباع',
     execPrice: 'سعر التنفيذ', aboveMarket: 'أعلى من السوق بـ{pct}٪ حجم',
     sellAskTitle: 'بيع', sellPrice: 'السعر الفعلي', sellGross: 'إجمالي البيع', sellFee: 'العمولة',
     sellNet: 'الصافي', sellGain: 'الربح/الخسارة المحققة', sellConfirm: 'أكّد البيع', cancel: 'إلغاء',
     sellImpactNote: 'السعر أقل من السوق بـ{pct} عشان حجم الصفقة — ده اللي بتدفعه مقابل بيع المركز كله مرة واحدة.',
     gainWord: 'ربح', lossWord: 'خسارة', whyClosedOnly: 'أرقام بيع الأوراق دي محسوبة على سعر التنفيذ — مش تقييم المحفظة.',
-    whyTitle: 'ليه كسبت أو خسرت', whyMonth: 'الشهر ده', whyLastMonth: 'الشهر اللي فات',
+    whyTitle: 'ليه كسبت أو خسرت', whyMonth: 'النهاردة', whyLastMonth: 'امبارح',
+    whyToday: 'النهاردة', whyYesterday: 'امبارح', whyOpenAll: 'افتح كل البنود',
+    whyBiggest: 'أكبر بند: {what} — {amount} ({pct}٪ من الحركة)',
+    whyClosedOnly2: 'أرقام بيع الأوراق والأصول على سعر التنفيذ — مش تقييم المحفظة.',
     whyEmpty: 'مفيش حركة في الشهر ده لسه.', whyQuiet: 'مفيش حاجة غريبة: الدخل والمصاريف ماشيين زي عادتهم.',
     whyMargin: 'فوايد الودائع ({out}) أكبر من فوايد القروض ({in}) — الهامش مقلوب.',
     whyOneOffLoss: 'الخسارة أغلبها بند واحد: {what} — {amount}.',
@@ -898,12 +911,22 @@ var I18N = {
     bankSharePrice: 'Bank share', marketCap: 'Market cap', index: 'Index',
     portfolio: 'Portfolio', holdingsCost: 'Cost', holdingsValue: 'Value now',
     byCeo: 'Mine', byTreasury: 'Treasury',
+    rentOption: 'Rent:', ownOption: 'Own:', rentIt: 'Rent it', ownIt: 'Buy it',
+    breakEven: 'owning wins after {n} months', ownedTag: 'Owned', rentedTag: 'Rented',
+    maintenanceShort: 'maintenance', sellBranch: 'Sell branch', salePrice: 'Sale price', bookValue: 'Book value',
+    saleGain: 'Gain/loss', movedBook: 'Book that moves (deposits/loans)',
+    sellBranchNote: 'Deposits, loans and staff move to {host} — nothing disappears from the ledger.',
+    sellConfirm: 'Confirm sale', branchSold: 'Branch sold', rentedCantSell: 'A rented branch cannot be sold — only closed',
+    lastBranchCantSell: 'This is the last branch — it cannot be sold',
     execPrice: 'Execution price', aboveMarket: '{pct}% over market on size',
     sellAskTitle: 'Sell', sellPrice: 'Effective price', sellGross: 'Gross', sellFee: 'Commission',
     sellNet: 'Net proceeds', sellGain: 'Realised gain/loss', sellConfirm: 'Confirm sell', cancel: 'Cancel',
     sellImpactNote: 'Price is {pct} under the market because of the order size — that is what selling the whole position at once costs.',
     gainWord: 'gain', lossWord: 'loss', whyClosedOnly: 'These securities numbers are at the execution price, not the portfolio mark.',
-    whyTitle: 'Why you made or lost money', whyMonth: 'This month', whyLastMonth: 'Last month',
+    whyTitle: 'Why you made or lost money', whyMonth: 'Today', whyLastMonth: 'Yesterday',
+    whyToday: 'Today', whyYesterday: 'Yesterday', whyOpenAll: 'Open every line',
+    whyBiggest: 'Biggest line: {what} — {amount} ({pct}% of movement)',
+    whyClosedOnly2: 'Securities and asset sales are at execution price, not the portfolio mark.',
     whyEmpty: 'No movement this month yet.', whyQuiet: 'Nothing unusual: income and costs are running as usual.',
     whyMargin: 'Deposit interest ({out}) is bigger than loan interest ({in}) — the margin is upside down.',
     whyOneOffLoss: 'Most of the loss is one line: {what} — {amount}.',
@@ -2898,6 +2921,40 @@ function canOpenInCity(G, c){
   if(!cityUnlocked(G, c)) return {ok: false, why: 'locked', have: have};
   return {ok: true, second: have > 0, have: have};
 }
+/* ===== إيجار ولا تمليك =====
+   الفرع إما بيتأجّر (مقدم أقل وإيجار شهري) أو بيتملّك (مقدم أكبر، وبعدها
+   مفيش إيجار — بس فيه صيانة وإهلاك، والأصل بيقعد في الميزانية). */
+var OWN_RENT_MONTHS = 30;            /* سعر التمليك = تجهيز + ٣٠ شهر إيجار */
+var OWN_MAINTENANCE_RATE = 0.003;    /* صيانة شهرية ٠.٣٪ من قيمة الأصل */
+var OWN_DEPRECIATION_MONTHS = 120;   /* إهلاك على ١٠ سنين */
+var BRANCH_SALE_COST = 0.04;         /* تكلفة بيع ٤٪ من القيمة الدفترية */
+function branchOwnPrice(city){
+  return MONEY.add(branchSetupCost(city), MONEY.pct(branchRent(city), OWN_RENT_MONTHS));
+}
+function branchMaintenance(b){ return Math.round((b.assetValue || 0) * OWN_MAINTENANCE_RATE); }
+/* القيمة الدفترية: الأصل ناقص الإهلاك المتراكم */
+function branchBookValue(b){
+  if(!b || b.tenure !== 'own' || !b.assetValue) return 0;
+  var months = Math.max(0, Math.floor(((b.depMonths || 0))));
+  var dep = Math.min(b.assetValue, Math.round(b.assetValue * months / OWN_DEPRECIATION_MONTHS));
+  return Math.max(0, b.assetValue - dep);
+}
+function branchSaleQuote(G, b){
+  if(!b || b.tenure !== 'own') return {ok: false, why: 'rented'};
+  var book = branchBookValue(b);
+  var price = Math.round(book * (1 - BRANCH_SALE_COST));
+  return {ok: true, price: price, book: book, gain: price - book,
+          maint: branchMaintenance(b), rent: b.rent || 0};
+}
+/* الفايدة السنوية للتمليك مقابل الإيجار: كام شهر لحد ما التمليك يغلب */
+function branchBreakEvenMonths(city){
+  var own = branchOwnPrice(city);
+  var rent = branchRent(city);
+  var maint = Math.round(own * OWN_MAINTENANCE_RATE);
+  var save = rent - maint;
+  if(save <= 0) return null;
+  return Math.ceil(own / save);
+}
 /* opts: {free:true} فرع جاي باستحواذ (الثمن مدفوع في قيد واحد)، {noHire:true} من غير كارت تعيين */
 function openBranch(G, cityId, opts){
   var o = opts || {};
@@ -2906,19 +2963,22 @@ function openBranch(G, cityId, opts){
   if(!can.ok) return {ok: false, why: can.why};
   var setup = branchSetupCost(city);
   var rent = branchRent(city);
-  if(!o.free && bal(G.journal, 'cash') < MONEY.add(setup, rent)) return {ok: false, why: 'cash'};
+  var own = o.tenure === 'own';
+  var price = own ? branchOwnPrice(city) : setup;
+  if(!o.free && bal(G.journal, 'cash') < MONEY.add(price, rent)) return {ok: false, why: 'cash'};
   var b = {
     id: 'b' + (++G.branchSeq), city: cityId,
     name: (o.name ? o.name + ' — ' + city.name : city.name + (can.second ? ' — الفرع الثاني' : '')),
     nameEn: (o.nameEn ? o.nameEn + ' — ' + city.name : city.name + (can.second ? ' — branch 2' : '')),
-    openedAt: G.clock.simMinute, rent: rent, manager: null, acquired: !!o.free,
+    openedAt: G.clock.simMinute, rent: own ? 0 : rent, manager: null, acquired: !!o.free,
+    tenure: own ? 'own' : 'rent', assetValue: own ? price : 0, depMonths: 0,
     depts: {credit: null, service: null, teller: null}
   };
   G.branches.push(b);
   if(!o.free){
-    post(G.journal, 'افتتاح فرع ' + city.name, [
-      {a: 'fixed', d: setup},
-      {a: 'cash', c: setup}
+    post(G.journal, own ? ('شرا فرع ' + city.name + ' — تمليك') : ('افتتاح فرع ' + city.name + ' — إيجار'), [
+      {a: 'fixed', d: price},
+      {a: 'cash', c: price}
     ], {at: G.clock.simMinute, branch: b.id});
   }
   /* الفرع الجديد بييجي بزبونه: ناس البنك اللي في المدينة بتتنقل معاه،
@@ -3117,6 +3177,44 @@ function closeBranch(G, id){
   (G.custs || []).forEach(function(cu){ if(cu.branch === id && host) cu.branch = host.id; });
   G.branches = keep;
   return {ok: true, closed: b, cost: c};
+}
+
+/* ===== بيع فرع مملوك =====
+   الأصل بيخرج من الميزانية، الكاش بيدخل، والفرق بين السعر والقيمة الدفترية
+   بيروح للأرباح في بند لوحده. الكتاب (ودائع وقروض) والفريق بيتنقلوا لفرع
+   تاني قبل البيع — مفيش وديعة ولا قرض بيختفي من الدفتر. */
+function sellBranch(G, branchId){
+  var b = branchOfG(G, branchId);
+  if(!b) return {ok: false, why: 'nobranch'};
+  if(b.tenure !== 'own') return {ok: false, why: 'rented'};
+  if(G.branches.length < 2) return {ok: false, why: 'last'};
+  var q = branchSaleQuote(G, b);
+  if(!q.ok) return q;
+  /* الفرع اللي هيستقبل الكتاب: أكبر فرع تاني */
+  var host = null;
+  G.branches.forEach(function(x){
+    if(x.id === b.id) return;
+    if(!host) host = x; else {
+      var a = branchBook(G, x.id), c = branchBook(G, host.id);
+      if(a.deposits + a.loans > c.deposits + c.loans) host = x;
+    }
+  });
+  if(!host) return {ok: false, why: 'last'};
+  var movedD = 0, movedL = 0, movedStaff = 0;
+  G.deposits.forEach(function(d){ if(d.branch === b.id){ d.branch = host.id; movedD++; } });
+  G.loans.forEach(function(l){ if(l.branch === b.id){ l.branch = host.id; movedL++; } });
+  G.employees.forEach(function(e){ if(e.branch === b.id){ e.branch = host.id; movedStaff++; } });
+  if(host.depts){
+    ['credit','service','teller'].forEach(function(k){ if(b.depts && b.depts[k] && !host.depts[k]) host.depts[k] = b.depts[k]; });
+  }
+  var book = q.book;
+  var lines = [{a: 'cash', d: q.price}, {a: 'fixed', c: book}];
+  if(q.gain > 0) lines.push({a: 'assetGain', c: q.gain});
+  else if(q.gain < 0) lines.push({a: 'assetLoss', d: -q.gain});
+  post(G.journal, 'بيع فرع ' + b.name, lines, {at: G.clock.simMinute, branch: host.id});
+  G.branches = G.branches.filter(function(x){ return x.id !== b.id; });
+  return {ok: true, price: q.price, book: book, gain: q.gain, host: host,
+          movedDeposits: movedD, movedLoans: movedL, movedStaff: movedStaff};
 }
 
 /* ==== js/products.js ==== */
@@ -3360,7 +3458,8 @@ function accrueAll(G){
   accrueLoans(G);
   G.deposits.forEach(function(d){
     if(d.lastAccrual != null && at - d.lastAccrual < TIME.MINUTES_PER_DAY) return;
-    var due = Math.round(d.principal * (d.rate / 12));
+    /* فايدة شهرية بتستحق كل يوم بمقدار ١/٣٠ منها — معدل سنوي ÷ ١٢ ÷ ٣٠ */
+    var due = Math.round(d.principal * (d.rate / 12 / TIME.DAYS_PER_MONTH));
     d.lastAccrual = at;
     if(due <= 0) return;
     post(G.journal, 'فايدة وديعة ' + d.customer, [
@@ -3376,7 +3475,7 @@ function accrueLoans(G){
   G.loans.forEach(function(l){
     if(l.left <= 0 || l.status === 'npl') return;
     if(l.lastAccrual != null && at - l.lastAccrual < TIME.MINUTES_PER_DAY) return;
-    var due = Math.round(l.left * (l.rate / 12));
+    var due = Math.round(l.left * (l.rate / 12 / TIME.DAYS_PER_MONTH));
     l.lastAccrual = at;
     if(due <= 0) return;
     post(G.journal, 'استحقاق فايدة قرض ' + l.customer, [
@@ -3397,7 +3496,8 @@ function collectAll(G){
       return;
     }
     var inst = Math.min(l.inst, l.left);
-    var interest = Math.min(inst, Math.round(l.left * (l.rate / 12)));
+    /* القسط اليومي: فايدة يوم واحد بس — الشهر بيتجمع من الاستحقاق اليومي */
+    var interest = Math.min(inst, Math.round(l.left * (l.rate / 12 / TIME.DAYS_PER_MONTH)));
     var principal = inst - interest;
     var clear = Math.min(interest, l.accrued || 0);
     l.accrued = Math.max(0, (l.accrued || 0) - clear);
@@ -4547,6 +4647,15 @@ function fineCap(G){
 function regFine(G, amount, why, branchId){
   var asked = Math.max(0, Math.round(amount));
   if(asked <= 0) return 0;
+  /* الغرامة واقعة مش إيجار: نفس المخالفة بتتغرّم مرة في الشهر، مش كل يوم.
+     قبل كده بنك قصّر في الاحتياطي كان بيتغرّم كل يوم لحد ما يموت. */
+  var R0 = ensureRegulator(G);
+  R0.finedAt = R0.finedAt || {};
+  var today = dayOf(G.clock);
+  if(R0.finedAt[why] != null && today - R0.finedAt[why] < TIME.DAYS_PER_MONTH){
+    return 0;
+  }
+  R0.finedAt[why] = today;
   var cap = fineCap(G);
   var amt = Math.min(asked, cap);
   if(amt <= 0){
@@ -6652,11 +6761,8 @@ function techOutageRisk(G){
 /* كل شهر: تكلفة تشغيل، واحتمال عطل بيطلع كارت */
 function techTick(G, day){
   ensureTech(G);
-  var opex = 0;
-  Object.keys(TECH).forEach(function(k){
-    var lv = G.tech[k] || 0;
-    if(lv > 0) opex = MONEY.add(opex, Math.round(MONEY.fromPounds(TECH[k].opex[lv]) / 30));
-  });
+  /* نفس دالة التكلفة اللي الشاشة بتعرضها — مصدر واحد للأرقام */
+  var opex = techOpex(G);
   if(opex > 0) post(G.journal, 'تشغيل التكنولوجيا', [{a: 'opex', d: opex}, {a: 'cash', c: opex}],
     {at: G.clock.simMinute, branch: (G.branches[0] || {}).id});
   var rng = newRng((G.seed * 6151 + day * 197) >>> 0);
@@ -6674,12 +6780,15 @@ function techTick(G, day){
   }
   return opex;
 }
+/* تكلفة التكنولوجيا اليومية = الشهرية ÷ ٣٠، وبمقياس البنك الصغير:
+   المستوى الأول كان بياكل ٤٠٠ ألف في الشهر على بنك فوايده ٨٠٠ ألف */
+var TECH_OPEX_SCALE = 1 / 3;
 function techOpex(G){
   ensureTech(G);
   var opex = 0;
   Object.keys(TECH).forEach(function(k){
     var lv = G.tech[k] || 0;
-    if(lv > 0) opex = MONEY.add(opex, Math.round(MONEY.fromPounds(TECH[k].opex[lv]) / 30));
+    if(lv > 0) opex = MONEY.add(opex, Math.round(MONEY.fromPounds(TECH[k].opex[lv] * TECH_OPEX_SCALE) / 30));
   });
   return opex;
 }
@@ -6697,7 +6806,9 @@ INBOX_KINDS.outage = {
   options: [
     {key: 'fix', ar: 'صلّحه بفلوس', en: 'Throw money at it',
      apply: function(G, it){
-       var cost = MONEY.fromPounds(1200000);
+       /* التكلفة على قد البنك: ٦٠ ألف + ٠.٤٪ من حقوق الملكية.
+          الرقم الثابت القديم (١.٢ مليون) كان أكبر من أرباح شهرين */
+       var cost = MONEY.add(MONEY.fromPounds(60000), MONEY.pct(Math.max(0, balanceSheet(G.journal).equity), 0.004));
        if(bal(G.journal, 'cash') < cost) return G.lang === 'en' ? 'No cash to spend.' : 'مفيش كاش.';
        post(G.journal, 'إصلاح عاجل للنظام', [{a: 'opex', d: cost}, {a: 'cash', c: cost}], {at: G.clock.simMinute, branch: (G.branches[0] || {}).id});
        return G.lang === 'en' ? 'Back up in twenty minutes. It cost you.' : 'رجع في عشرين دقيقة. وكلّفك.';
@@ -6964,6 +7075,11 @@ INBOX_KINDS.achievement = {
    كل اللي بيحصل في اللعبة بيحصل هنا: أحداث مستحقة، بتتنفّذ بالترتيب،
    وكل حركة مالية بتعدي على الدفتر. مفيش شاشة بتكتب رصيد. */
 
+/* ===== الشهر في اللعبة =====
+   اليوم يوم، والشهر ٣٠ يوم. أي بند شهري (مرتبات، إيجار، فوايد) بيتحسب
+   على الشهر ده — مش على اليوم. */
+function isMonthStart(day){ return ((day - 1) % TIME.DAYS_PER_MONTH) === 0; }
+function monthNo(day){ return Math.floor((day - 1) / TIME.DAYS_PER_MONTH) + 1; }
 function simRun(G, ev){
   if(ev.kind === 'closeDay') return closeDay(G, ev.payload.day || 0);
   if(ev.kind === 'inboxDeadline') return inboxDeadline(G, ev.payload.id);
@@ -7023,13 +7139,15 @@ function closeDay(G, day){
   }
   G.lastClosedDay = day;
   economyTick(G, dayOf(c));
-  /* 1. مرتبات — كل فرع بيدفع مرتبات فريقه لوحده */
-  G.branches.forEach(function(b){
+  /* 1. مرتبات — شهرية فعلاً: بتتدفع مرة كل ٣٠ يوم لعبة.
+     قبل كده كانت بتتدفع كل يوم، والراتب الشهري بيتخصم ٣٠ مرة في الشهر. */
+  var payday = isMonthStart(day);
+  if(payday) G.branches.forEach(function(b){
     var payroll = 0;
     G.employees.forEach(function(e){ if(e.branch === b.id) payroll += e.salary; });
     var due = Math.round(payroll);
     if(due > 0){
-      post(G.journal, 'مرتبات ' + b.name + ' — شهر ' + day, [
+      post(G.journal, 'مرتبات الشهر — ' + b.name + ' (شهر ' + monthNo(day) + ')', [
         {a: 'salaries', d: due},
         {a: 'cash', c: due}
       ], {at: at, branch: b.id});
@@ -7047,19 +7165,38 @@ function closeDay(G, day){
     var book = 0;
     G.deposits.forEach(function(d){ if(d.branch === b.id) book += d.principal; });
     G.loans.forEach(function(l){ if(l.branch === b.id) book += Math.max(0, l.left); });
-    var loss = MONEY.add(Math.round(book * 0.002), MONEY.fromPounds(2000));
+    /* الغرامة دي يومية، فمقاديرها على أساس شهري ÷ ٣٠ — وإلا الفرع اللي
+       من غير مدير كان بيخسر ٦٪ من كتابه في الشهر من الأخطاء لوحدها */
+    var loss = MONEY.add(Math.round(book * 0.002 / TIME.DAYS_PER_MONTH), MONEY.fromPounds(2000 / TIME.DAYS_PER_MONTH));
     post(G.journal, 'أخطاء من غير مدير — ' + b.name, [
       {a: 'opex', d: loss},
       {a: 'cash', c: loss}
     ], {at: at, branch: b.id});
   });
-  /* 2. إيجار كل فرع */
-  G.branches.forEach(function(b){
+  /* 2. إيجار كل فرع — شهري، مع المرتبات في نفس اليوم */
+  if(payday) G.branches.forEach(function(b){
     var due = Math.round(b.rent);
     if(due > 0){
-      post(G.journal, 'إيجار ' + b.name + ' — شهر ' + day, [
+      post(G.journal, 'إيجار الشهر — ' + b.name + ' (شهر ' + monthNo(day) + ')', [
         {a: 'opex', d: due},
         {a: 'cash', c: due}
+      ], {at: at, branch: b.id});
+    }
+  });
+  /* 2b. الفروع المملوكة: صيانة شهرية وإهلاك — الملكية أرخص بس مش ببلاش */
+  if(payday) G.branches.forEach(function(b){
+    if(b.tenure !== 'own' || !b.assetValue) return;
+    var maint = branchMaintenance(b);
+    if(maint > 0){
+      post(G.journal, 'صيانة الشهر — ' + b.name + ' (شهر ' + monthNo(day) + ')', [
+        {a: 'opex', d: maint}, {a: 'cash', c: maint}
+      ], {at: at, branch: b.id});
+    }
+    var dep = Math.min(branchBookValue(b), Math.round(b.assetValue / OWN_DEPRECIATION_MONTHS));
+    b.depMonths = (b.depMonths || 0) + 1;
+    if(dep > 0){
+      post(G.journal, 'إهلاك الشهر — ' + b.name + ' (شهر ' + monthNo(day) + ')', [
+        {a: 'opex', d: dep}, {a: 'fixed', c: dep}
       ], {at: at, branch: b.id});
     }
   });
@@ -7282,6 +7419,13 @@ function ensureShape(G){
   if(typeof ensureCusts === 'function') ensureCusts(G);
   ['branches','employees','deposits','loans','inbox','deals','projects','holdings','cardLog','projectMarket']
     .forEach(function(k){ if(!Array.isArray(G[k])) G[k] = []; });
+  /* الفروع القديمة كلها إيجار — مفيش حاجة في لعبة اللاعب بتتغيّر في صمت */
+  (G.branches || []).forEach(function(b){
+    if(b.tenure !== 'own' && b.tenure !== 'rent') b.tenure = 'rent';
+    if(b.tenure === 'own' && b.assetValue == null) b.assetValue = Math.round((b.rent || 0) * 30);
+    if(b.tenure === 'own' && b.depMonths == null) b.depMonths = 0;
+    if(b.tenure === 'rent' && !(b.rent > 0)) b.rent = b.rent || 0;
+  });
   if(!G.seq) G.seq = {dep: 0, loan: 0, emp: 0, ev: 0};
   ['dep','loan','emp','ev'].forEach(function(k){ if(G.seq[k] == null) G.seq[k] = 0; });
   if(!G.settings) G.settings = {speed: 1, paused: false};
@@ -7850,15 +7994,17 @@ function whyCard(G){
   var line;
   if(w.empty) line = t(G, 'whyEmpty');
   else if(w.quiet) line = t(G, 'whyQuiet');
-  else if(w.marginFlip) line = t(G, 'whyMargin')
-    .replace('{out}', moneyShort(G, w.oneOff.amount)).replace('{in}', moneyShort(G, w.oneOff.against || 0));
-  else if(w.oneOff) line = t(G, w.net < 0 ? 'whyOneOffLoss' : 'whyOneOffGain')
-    .replace('{what}', name(w.oneOff)).replace('{amount}', moneyShort(G, w.oneOff.amount));
-  else if(w.net < 0) line = t(G, 'whyLoss')
-    .replace('{out}', moneyShort(G, w.totalExpense)).replace('{in}', moneyShort(G, w.totalIncome));
-  else line = t(G, 'whyGain')
-    .replace('{what}', name(w.movers[0] || {ar: '', en: ''})).replace('{amount}', moneyShort(G, w.movers[0] ? Math.abs(w.movers[0].amount) : 0))
-    .replace('{out}', moneyShort(G, w.totalExpense));
+  else if(w.movers && w.movers.length && w.movers[0]){
+    /* الرقم اللي بيحكم الشهر بيتقال في العنوان نفسه — بنصيبه من إجمالي الحركة */
+    var top = w.movers[0];
+    var total = Math.max(w.totalIncome, w.totalExpense);
+    var share = total > 0 ? Math.round(Math.abs(top.amount) / total * 100) : 0;
+    line = t(G, 'whyBiggest')
+      .replace('{what}', name(top))
+      .replace('{amount}', moneyShort(G, Math.abs(top.amount)))
+      .replace('{pct}', String(share));
+  }
+
   h += '<div class="mini why-line">' + esc(line) + '</div>';
   var hasTrading = w.movers.some(function(m){ return m.k === 'tradingIncome' || m.k === 'tradingLoss'; });
   if(hasTrading) h += '<div class="mini">' + esc(t(G, 'whyClosedOnly')) + '</div>';
@@ -7868,7 +8014,64 @@ function whyCard(G){
         esc(sign(m.amount)) + '</b></span>';
     }).join('') + '</div>';
   }
+  h += '<button class="btn mini-btn" style="margin-top:7px" onclick="whySheet()">' + esc(t(G, 'whyOpenAll')) + '</button>';
   return h + '</div>';
+}
+/* ===== كل بنود الشهر =====
+   الضغط على الكارت بيفتح القائمة الكاملة مرتبة بالحجم: كل بند باسمه ومبلغه
+   ونسبته من إجمالي حركته — مش تلات شرايب بس. */
+function whySheet(){
+  var day = dayOf(G.clock);
+  var from = (day - 1) * TIME.MINUTES_PER_DAY;
+  var w = whyStory(G.journal, from, G.clock.simMinute);
+  var period = t(G, 'whyToday');
+  if(w.empty && day > 1){
+    w = whyStory(G.journal, (day - 2) * TIME.MINUTES_PER_DAY, (day - 1) * TIME.MINUTES_PER_DAY);
+    period = t(G, 'whyYesterday');
+  }
+  var en = G.lang === 'en';
+  var box = el('sellSheet');
+  if(!box) return;
+  var total = Math.max(w.totalIncome, w.totalExpense, 1);
+  var row = function(r){
+    var share = Math.round(Math.abs(r.amount) / total * 100);
+    return '<div class="r"><span>' + esc(en ? r.en : r.ar) + '</span>' +
+      '<b class="' + (r.amount >= 0 ? 'teal' : 'red') + '">' +
+      esc((r.amount >= 0 ? '+' : '−') + moneyShort(G, Math.abs(r.amount))) + '</b>' +
+      '<i class="muted">' + share + '%</i></div>';
+  };
+  var all = [];
+  var pl = plRows(G.journal, from, G.clock.simMinute);
+  if(w.empty && day > 1) pl = plRows(G.journal, (day - 2) * TIME.MINUTES_PER_DAY, (day - 1) * TIME.MINUTES_PER_DAY);
+  pl.income.forEach(function(r){ all.push({k: r.k, ar: r.ar, en: r.en, amount: r.amount}); });
+  pl.expense.forEach(function(r){ all.push({k: r.k, ar: r.ar, en: r.en, amount: -r.amount}); });
+  all.sort(function(a, b){ return Math.abs(b.amount) - Math.abs(a.amount); });
+  box.innerHTML = '<div class="sell-h">' + esc(t(G, 'whyTitle')) + ' · ' + esc(period) + '</div>' +
+    '<div class="rows" style="max-height:46vh;overflow:auto">' +
+      (all.length ? all.map(row).join('') : '<div class="mini">' + esc(t(G, 'whyEmpty')) + '</div>') +
+    '</div>' +
+    '<div class="rows" style="margin-top:6px">' +
+      '<div class="r"><span>' + esc(t(G, 'plTotalIn')) + '</span><b class="teal">' + esc(money(G, w.totalIncome)) + '</b></div>' +
+      '<div class="r"><span>' + esc(t(G, 'plTotalOut')) + '</span><b class="red">' + esc(money(G, w.totalExpense)) + '</b></div>' +
+      '<div class="r"><span>' + esc(t(G, 'netProfit')) + '</span><b class="' + (w.net >= 0 ? 'teal' : 'red') + '">' +
+        esc(moneySigned(G, w.net)) + '</b></div>' +
+    '</div>' +
+    '<div class="mini">' + esc(t(G, 'whyClosedOnly2')) + '</div>' +
+    '<div class="btns" style="margin-top:8px"><button class="btn" onclick="whySheetClose()">' + esc(t(G, 'close')) + '</button></div>';
+  box.hidden = false;
+  sellSheetPlace();
+  document.addEventListener('click', whyOutside, true);
+}
+function whyOutside(e){
+  var box = el('sellSheet');
+  if(!box) return;
+  if(box.contains && box.contains(e.target)) return;
+  whySheetClose();
+}
+function whySheetClose(){
+  var box = el('sellSheet');
+  if(box){ box.hidden = true; box.innerHTML = ''; }
+  document.removeEventListener('click', whyOutside, true);
 }
 function viewDashboard(G){
   var bs = balanceSheet(G.journal), is = incomeStatement(G.journal);
@@ -7949,8 +8152,10 @@ function viewBranches(G){
       '<div class="card-h">' + esc(cityName(c, G.lang)) +
         (b.manager ? '' : ' <span class="tag red">' + esc(t(G, 'needsManager')) + '</span>') + '</div>' +
       '<div class="mini">' + esc(mgr ? (G.lang === 'en' ? mgr.en : mgr.ar) : '—') +
-        ' · ' + esc(t(G, 'staff')) + ' ' + bk.staff +
-        ' · ' + esc(t(G, 'monthlyRent')) + ' ' + esc(money(G, b.rent)) + '</div>' +
+        ' · ' + esc(t(G, 'staff')) + ' ' + bk.staff + ' · ' +
+        (b.tenure === 'own'
+          ? '<span class="tag">' + esc(t(G, 'ownedTag')) + '</span> ' + esc(t(G, 'maintenanceShort')) + ' ' + esc(money(G, branchMaintenance(b)))
+          : '<span class="tag">' + esc(t(G, 'rentedTag')) + '</span> ' + esc(t(G, 'monthlyRent')) + ' ' + esc(money(G, b.rent))) + '</div>' +
       '<div class="rows" style="margin-top:6px">' +
         '<div class="r"><span>' + esc(t(G, 'branchDeposits')) + '</span><b>' + esc(moneyShort(G, bk.deposits)) + '</b></div>' +
         '<div class="r"><span>' + esc(t(G, 'branchLoans')) + '</span><b>' + esc(moneyShort(G, bk.loans)) + '</b></div>' +
@@ -7962,6 +8167,9 @@ function viewBranches(G){
         esc(t(G, 'hireNow')) + '</button>' +
         '<button class="btn" onclick="event.stopPropagation();pickBranch(\'' + b.id + '\')">' +
         esc(t(G, 'openThisBranch')) + '</button>' +
+        (b.tenure === 'own' && G.branches.length > 1
+          ? '<button class="btn" onclick="event.stopPropagation();sellBranchAsk(\'' + b.id + '\')">' +
+            esc(t(G, 'sellBranch')) + '</button>' : '') +
       '</div></div>';
   });
   h += '<div class="btns" style="margin-top:4px"><button class="btn gold" onclick="openPick()">' +
@@ -8113,12 +8321,21 @@ function viewCityPicker(G){
   var openable = CITIES.filter(function(c){ return canOpenInCity(G, c).ok; });
   if(openable.length){
     var oRows = openable.map(function(c){
-      var cost = branchSetupCost(c), rent = branchRent(c);
-      var canPay = bal(G.journal, 'cash') >= MONEY.add(cost, rent);
-      return '<div class="r"><span>' + esc(cityName(c, G.lang)) +
-        ' <i class="muted">' + esc(moneyShort(G, cost)) + ' · ' + esc(moneyShort(G, rent)) + ' ' + esc(t(G, 'perMonth')) + '</i></span>' +
-        '<button class="btn ' + (canPay ? 'gold' : '') + ' mini-btn" onclick="openCity(\'' + c.id + '\')">' +
-        esc(t(G, 'openIt')) + '</button></div>';
+      var setup = branchSetupCost(c), rent = branchRent(c), own = branchOwnPrice(c);
+      var maint = Math.round(own * OWN_MAINTENANCE_RATE);
+      var be = branchBreakEvenMonths(c);
+      var cash = bal(G.journal, 'cash');
+      var canRent = cash >= MONEY.add(setup, rent), canOwn = cash >= MONEY.add(own, rent);
+      return '<div class="r" style="flex-wrap:wrap"><span>' + esc(cityName(c, G.lang)) +
+        '<i class="muted">' + esc(t(G, 'rentOption')) + ' ' + esc(moneyShort(G, setup)) + ' + ' +
+        esc(moneyShort(G, rent)) + ' ' + esc(t(G, 'perMonth')) + ' · ' +
+        esc(t(G, 'ownOption')) + ' ' + esc(moneyShort(G, own)) + ' + ' + esc(moneyShort(G, maint)) + ' ' + esc(t(G, 'perMonth')) +
+        (be ? ' · ' + esc(t(G, 'breakEven').replace('{n}', String(be))) : '') + '</i></span>' +
+        '<div class="btns" style="margin:0">' +
+        '<button class="btn ' + (canRent ? 'gold' : '') + ' mini-btn" onclick="event.stopPropagation();openCity(\'' + c.id + '\',\'rent\')">' +
+          esc(t(G, 'rentIt')) + '</button>' +
+        '<button class="btn ' + (canOwn ? '' : '') + ' mini-btn" onclick="event.stopPropagation();openCity(\'' + c.id + '\',\'own\')">' +
+          esc(t(G, 'ownIt')) + '</button></div></div>';
     }).join('');
     h += card(t(G, 'openBranchBtn'), '<div class="rows">' + oRows + '</div>');
   }
@@ -8151,8 +8368,8 @@ function openPick(on){
   render();
   window.scrollTo(0, 0);
 }
-function openCity(cityId){
-  var res = openBranch(G, cityId);
+function openCity(cityId, tenure){
+  var res = openBranch(G, cityId, {tenure: tenure === 'own' ? 'own' : 'rent'});
   if(!res.ok){
     toast(G, res.why === 'cash' ? t(G, 'noCash') : (res.why === 'exists' ? t(G, 'alreadyOpen') : t(G, 'locked')));
     return;
@@ -9138,6 +9355,68 @@ function sellCancel(){
   SELL_ASK = null;
   document.removeEventListener('click', sellOutside, true);
   window.removeEventListener('scroll', sellSheetPlace);
+}
+/* ===== بيع فرع مملوك =====
+   السعر والقيمة الدفترية والربح أو الخسارة قبل التأكيد، ومكتوب صريح
+   الكتاب والفريق بيروحوا فين. الفرع المؤجّر مابيتباعش — بيتقفل بس. */
+var BRANCH_SELL = null;
+function sellBranchAsk(branchId){
+  var b = null;
+  G.branches.forEach(function(x){ if(x.id === branchId) b = x; });
+  if(!b) return;
+  if(b.tenure !== 'own'){ toast(G, t(G, 'rentedCantSell')); return; }
+  if(G.branches.length < 2){ toast(G, t(G, 'lastBranchCantSell')); return; }
+  var q = branchSaleQuote(G, b);
+  if(!q.ok){ toast(G, t(G, 'cannotNow')); return; }
+  BRANCH_SELL = branchId;
+  var host = null;
+  G.branches.forEach(function(x){ if(x.id !== branchId && !host) host = x; });
+  var bk = branchBook(G, branchId);
+  var box = el('sellSheet');
+  if(!box) return;
+  var row = function(label, val, cls){
+    return '<div class="r"><span>' + esc(label) + '</span><b class="' + (cls || '') + '">' + esc(val) + '</b></div>';
+  };
+  box.innerHTML = '<div class="sell-h">' + esc(t(G, 'sellBranch')) + ' · ' + esc(b.name) + '</div>' +
+    '<div class="rows">' +
+      row(t(G, 'salePrice'), money(G, q.price)) +
+      row(t(G, 'bookValue'), money(G, q.book)) +
+      row(t(G, 'saleGain'), moneySigned(G, q.gain), q.gain >= 0 ? 'teal' : 'red') +
+      row(t(G, 'movedBook'), iso(bk.deposits > 0 || bk.loans > 0 ? (moneyShort(G, bk.deposits) + ' / ' + moneyShort(G, bk.loans)) : '—')) +
+    '</div>' +
+    '<div class="mini">' + esc(t(G, 'sellBranchNote').replace('{host}', host ? (G.lang === 'en' ? host.nameEn : host.name) : '')) + '</div>' +
+    '<div class="btns" style="margin-top:8px">' +
+      '<button class="btn gold" onclick="sellBranchConfirm()">' + esc(t(G, 'sellConfirm')) + '</button>' +
+      '<button class="btn" onclick="sellBranchCancel()">' + esc(t(G, 'cancel')) + '</button>' +
+    '</div>';
+  box.hidden = false;
+  sellSheetPlace();
+  document.addEventListener('click', sellOutsideBranch, true);
+}
+function sellOutsideBranch(e){
+  var box = el('sellSheet');
+  if(!box) return;
+  if(box.contains && box.contains(e.target)) return;
+  var t2 = e.target;
+  if(t2 && t2.closest && t2.closest('button')) return;
+  sellBranchCancel();
+}
+function sellBranchCancel(){
+  var box = el('sellSheet');
+  if(box){ box.hidden = true; box.innerHTML = ''; }
+  BRANCH_SELL = null;
+  document.removeEventListener('click', sellOutsideBranch, true);
+}
+function sellBranchConfirm(){
+  var id = BRANCH_SELL;
+  sellBranchCancel();
+  if(!id) return;
+  var r = sellBranch(G, id);
+  if(r.ok) saveNow();
+  toast(G, r.ok
+    ? (t(G, 'branchSold') + ' · ' + money(G, r.price) + ' · ' + (r.gain >= 0 ? t(G, 'gainWord') : t(G, 'lossWord')) + ' ' + money(G, Math.abs(r.gain)))
+    : (r.why === 'last' ? t(G, 'lastBranchCantSell') : t(G, 'cannotNow')));
+  render();
 }
 function sellConfirm(){
   if(!SELL_ASK) return;
