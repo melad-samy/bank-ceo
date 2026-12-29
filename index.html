@@ -205,7 +205,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-branch", at: "bank-ceo-branch · 29 Dec 18:04"};
+var BUILD = {name: "bank-ceo-rebase", at: "bank-ceo-rebase · 29 Dec 18:15"};
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -843,6 +843,8 @@ var I18N = {
     ifNothing: 'لو مردتش', daysPassed: 'أيام عدّت', interestIn: 'فوايد قروض دخلت', interestOut: 'فوايد ودائع اتدفعت',
     payrollPaid: 'مرتبات اتدفعت', instalmentsIn: 'أقساط اتحصّلت', waiting: 'قرارات مستنياك',
     minutes: 'دقيقة لعبة', settings: 'الإعدادات', save: 'الحفظ',
+    rebaseTitle: 'تسوية مرة واحدة',
+    rebaseLine: 'شيلنا {cleared} فايد مستحقة قديمة كانت متجمّعة بمعدل ٣٠ ضعف المعدل الصح (من {before} لـ{after}). الكاش وأصل القرض ما اتلمسوش — القيود في التقارير.',
     saved: 'محفوظ', notSaved: 'الحفظ مش شغال', close: 'اقفل',
     payroll: 'المرتبات الشهرية', vacant: 'وظيفة فاضية', v_ok: 'شغله ماشي',
     v_bad: 'تعثره عالي', v_idle: 'قاعد مش بيجيب شغل', since: 'بقاله', deals: 'قروض',
@@ -980,6 +982,8 @@ var I18N = {
     ifNothing: 'If you do nothing', daysPassed: 'Days passed', interestIn: 'Loan interest earned', interestOut: 'Deposit interest paid',
     payrollPaid: 'Payroll paid', instalmentsIn: 'Instalments collected', waiting: 'Decisions waiting',
     minutes: 'game minutes', settings: 'Settings', save: 'Save',
+    rebaseTitle: 'One-time adjustment',
+    rebaseLine: 'Cleared {cleared} of old accrued interest that had built up at 30x the correct rate (from {before} to {after}). Cash and loan principal untouched — the entry is in Reports.',
     saved: 'Saved', notSaved: 'Save unavailable', close: 'Close',
     payroll: 'Monthly payroll', vacant: 'Vacant seat', v_ok: 'Performing',
     v_bad: 'High defaults', v_idle: 'Idle, no deals', since: 'in service', deals: 'Deals',
@@ -1088,7 +1092,7 @@ function isRtl(G){ return ((I18N[(G && G.lang) || 'ar'] || I18N.ar).dir === 'rtl
    البنك بيبدأ صغير: فرع واحد، أربع وظائف إدارية، ورأس مال محدود.
    كل مبلغ هنا بالقروش (عدد صحيح). */
 
-var SAVE_VERSION = 6;   /* ٢: سجل الفريق + استحقاق الفايدة + إصلاح الطابور */
+var SAVE_VERSION = 7;   /* ٧: تسوية الفايد المستحقة القديمة — قيد واحد، مرة واحدة */
 var START_CAPITAL = 5000000000;       /* 50 مليون جنيه بالقروش: بنك صغير بفرع واحد */
 
 function newGame(seed, nowReal){
@@ -4942,7 +4946,8 @@ function treasuryTick(G){
   var T = ensureTreasury(G);
   var at = G.clock.simMinute;
   T.drawn.forEach(function(d){
-    var due = Math.round(d.left * (d.rate / 12));
+    /* فايدة يوم واحد من فايدة الشهر: المعدل السنوي ÷ ١٢ ÷ ٣٠ */
+    var due = Math.round(d.left * (d.rate / 12 / TIME.DAYS_PER_MONTH));
     if(due > 0){ d.accrued = (d.accrued || 0) + due; }
   });
   /* الإقراض في السوق: فايدة شهرية، وسداد في الميعاد */
@@ -4950,7 +4955,7 @@ function treasuryTick(G){
   (T.placed || []).forEach(function(p){
     /* الفايدة بتستحق على الأصل وتتحط في نفس الحساب: اللي بيرجع = الأصل + الفايدة */
     if(at - (p.lastAccrual == null ? p.maturesAt - IB_LEND_DAYS * TIME.MINUTES_PER_DAY : p.lastAccrual) >= TIME.MINUTES_PER_DAY){
-      var due = Math.round(p.left * (p.rate / 12));
+      var due = Math.round(p.left * (p.rate / 12 / TIME.DAYS_PER_MONTH));
       p.lastAccrual = at;
       if(due > 0){
         post(G.journal, 'فايدة إقراض — ' + p.lenderAr, [
@@ -4970,7 +4975,7 @@ function treasuryTick(G){
   });
   T.placed = keep;
   if(T.windowDebt > 0){
-    var wdue = Math.round(T.windowDebt * (TREASURY.windowRate / 12));
+    var wdue = Math.round(T.windowDebt * (TREASURY.windowRate / 12 / TIME.DAYS_PER_MONTH));
     if(wdue > 0){
       post(G.journal, 'فايدة نافذة البنك المركزي', [
         {a: 'intExpense', d: wdue}, {a: 'borrowings', c: wdue}
@@ -7360,6 +7365,36 @@ function deserialize(raw){
   if(typeof rebuildBalances === 'function') rebuildBalances(G.journal);
   return migrate(G);
 }
+/* ===== تسوية مرة واحدة: الفايد المستحقة القديمة =====
+   الفايدة كانت بتستحق بمعدل الشهر كل يوم — ٣٠ ضعف. الرصيد المستحق على كل
+   قرض اتكوّن بالمعدل الغلط، ولما القرض يقفل الباقي بيتشطب كمصروف، فبتطلع
+   خسارة يوم واحد على قروض قديمة مش خسارة حقيقية. التسوية بترجّع المستحق
+   لمعدله الصح (÷٣٠) بقيد واحد ظاهر في الدفتر، وما بتلمسش الكاش ولا أصل
+   القرض ولا أي وديعة. بتتنفّذ مرة واحدة مع ترقية الحفظ، وبعد كده العلامة
+   G.accrualRebase هي اللي بتمنعها من إنها تشتغل تاني. */
+var ACCRUAL_INFLATION = TIME.DAYS_PER_MONTH;   /* المعدل القديم كان ×٣٠ */
+function rebaseAccrued(G){
+  if(!G || !G.journal || G.accrualRebase) return null;
+  var before = 0, after = 0, n = 0;
+  (G.loans || []).forEach(function(l){
+    var old = Math.round(l.accrued || 0);
+    if(old <= 0) return;
+    var fixed = Math.round(old / ACCRUAL_INFLATION);
+    l.accrued = fixed;
+    before += old; after += fixed; n++;
+  });
+  var cleared = before - after;
+  if(cleared <= 0) return null;
+  var at = (G.clock && G.clock.simMinute) || 0;
+  post(G.journal, 'تسوية فوايد مستحقة قديمة — مرة واحدة', [
+    {a: 'retained', d: cleared}, {a: 'loans', c: cleared}
+  ], {at: at});
+  G.accrualRebase = {at: at, day: Math.floor(at / TIME.MINUTES_PER_DAY) + 1,
+                     before: before, after: after, cleared: cleared, loans: n, shown: false};
+  recordAudit(G, {kind: 'fix', what: 'تسوية فوايد مستحقة قديمة', whatEn: 'old accrued interest rebased',
+                  amount: cleared, at: at});
+  return G.accrualRebase;
+}
 function migrate(G){
   if(!G.version) G.version = 1;
   if(G.version > SAVE_VERSION) throw new Error('الملف من نسخة أحدث من اللعبة');
@@ -7402,6 +7437,10 @@ function migrate(G){
     if(typeof ensureRivals === 'function') ensureRivals(G);
     G.version = 6;
     fixed.push('economy', 'rivals');
+  }
+  if(G.version < 7){
+    if(rebaseAccrued(G)) fixed.push('accrual-rebase');
+    G.version = 7;
   }
   if(!G.projectMarket || !G.projectMarket.length){
     if(typeof refreshProjectMarket === 'function' && G.clock) refreshProjectMarket(G);
@@ -7625,6 +7664,23 @@ function toast(G, msg){
   box.className = 'on';
   UI.toastAt = Date.now();
   setTimeout(function(){ if(Date.now() - UI.toastAt >= 2200) box.className = ''; }, 2300);
+}
+/* ===== تسوية الفايد المستحقة القديمة =====
+   بتتحصل مرة واحدة وقت التحميل، وبتتقال في سطر واحد — مفيش تصليح في صمت. */
+function rebaseText(G){
+  var r = G && G.accrualRebase;
+  if(!r) return '';
+  return t(G, 'rebaseLine')
+    .replace('{cleared}', money(G, r.cleared))
+    .replace('{before}', money(G, r.before))
+    .replace('{after}', money(G, r.after));
+}
+function rebaseSayOnce(G){
+  var r = G && G.accrualRebase;
+  if(!r || r.shown) return false;
+  r.shown = true;
+  toast(G, t(G, 'rebaseTitle') + ' · ' + rebaseText(G));
+  return true;
 }
 function go(tab){
   TAB = tab;
@@ -8076,6 +8132,10 @@ function whySheetClose(){
 function viewDashboard(G){
   var bs = balanceSheet(G.journal), is = incomeStatement(G.journal);
   var h = modeBlock(G);
+  /* التسوية مرة واحدة: بتفضل مكتوبة فوق لحد ما يفوتها — مش رسالة بتختفي */
+  if(G.accrualRebase && dayOf(G.clock) - G.accrualRebase.day <= 6){
+    h += card(t(G, 'rebaseTitle'), '<div class="mini">' + esc(rebaseText(G)) + '</div>');
+  }
   /* «ليه كسبت أو خسرت» أول حاجة بعد شريط الوضع: السؤال اللي بيفتح اللعبة
      عشانه، وقبل القرارات — بس مضغوط عشان أهم قرار يفضل في أول شاشة */
   h += whyCard(G);
@@ -10063,6 +10123,7 @@ function boot(){
     G.storageBlocked = true;
   }
   render();
+  if(rebaseSayOnce(G)) saveNow();
   setInterval(tick, TICK_MS);
   document.addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('#nav button') : null;
