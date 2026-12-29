@@ -259,8 +259,8 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-services", at: "bank-ceo-services · 29 Dec 19:00", stage: 3};
-var BUILD_STAGE = 3;
+var BUILD = {name: "bank-ceo-certsfix", at: "bank-ceo-certsfix · 29 Dec 19:02", stage: 1};
+var BUILD_STAGE = 1;
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -917,7 +917,7 @@ var I18N = {
     certPvVolume: 'متوقع تبيع في الشهر', certPvBill: 'فايدة بتدفعها في الشهر', certPvValue: 'قيمة التمويل في الشهر',
     certPvNote: 'الأرقام على حجم البيع المتوقع بسعرك ده — والطلب بيزيد لما تغلّي ويقل لما ترخّص',
     certLaunch: 'أطلق الشهادة', certLaunched: 'الشهادة اشتغلت', certWithdraw: 'سحب من البيع', certWithdrawn: 'اتسحبت من البيع — اللي اتشرى بيكمل',
-    certOff: 'مسحوبة', certBad: 'الأرقام مش مظبوطة',
+    certOff: 'مسحوبة', certBad: 'الأرقام مش مظبوطة', certNoSales: 'لسه مفيش بيع — الشهادات بتيجي بالقطّارة',
     prodEconomy: 'اقتصاد المنتجات', prodLast30: 'آخر ٣٠ يوم', prodAll: 'من الأول',
     prodTapHint: 'دوس على أي منتج تشوف بنوده لوحده',
     prodKindDeposit: 'وديعة', prodKindCert: 'شهادة', prodKindLoan: 'قرض',
@@ -1078,7 +1078,7 @@ var I18N = {
     certPvVolume: 'Expected sales per month', certPvBill: 'Interest you pay per month', certPvValue: 'Funding value per month',
     certPvNote: 'Figures are at your expected volume and your price — demand rises as you pay more and falls as you pay less',
     certLaunch: 'Launch it', certLaunched: 'Certificate launched', certWithdraw: 'Stop selling', certWithdrawn: 'Withdrawn — existing holders keep theirs',
-    certOff: 'withdrawn', certBad: 'Those figures do not work',
+    certOff: 'withdrawn', certBad: 'Those figures do not work', certNoSales: 'Nothing sold yet — certificates arrive one at a time',
     prodEconomy: 'Product economics', prodLast30: 'Last 30 days', prodAll: 'All time',
     prodTapHint: 'Tap a product to see its own lines',
     prodKindDeposit: 'Deposit', prodKindCert: 'Certificate', prodKindLoan: 'Loan',
@@ -4078,26 +4078,45 @@ function branchCertBase(G, b){
   return MONEY.fromPounds(3000000) * demand * guard * depositPull(pr.deposit, G) *
     (typeof rivalPressure === 'function' ? rivalPressure(G, 'deposit') : 1);
 }
+/* تقدير معقول: الشهادات بتتباع بالقطّارة (شهادة في يوم لكل فرع تقريباً)،
+   فشهر واحد ممكن يطلع صفر بالحظ. بنشغّل المحرك ٦ شهور على نسخة من البنك
+   وبنقسم على ٦ — الرقم بيستقر وبيبقى هو اللي هيحصله فعلاً. ولو التشغيل
+   وقع لأي سبب، بنرجع لمعادلة يدوية ونقول إنها تقدير مش قياس. */
 function certMonthVolume(G, d){
-  /* مش معادلة مكتوبة بإيد: بنشغّل نفس محرك الشهر على نسخة من البنك،
-     والشهادة محطوطة في المنيو — فالرقم اللي بيشوفه هو اللي هيحصله. */
+  var SPAN = TIME.DAYS_PER_MONTH * 6;
   var G2;
-  try { G2 = JSON.parse(JSON.stringify(G)); } catch(e){ return 0; }
+  try { G2 = JSON.parse(JSON.stringify(G)); } catch(e){ return certMonthVolumeEstimate(G, d); }
   G2.history = true;
   if(!Array.isArray(G2.certDesigns)) G2.certDesigns = [];
   var key = '__draft__';
   G2.certDesigns.push({key: key, name: 'draft', nameEn: 'draft', months: d.months, mode: d.mode,
     rate: certRateOf(G, d), margin: d.margin, pay: d.pay, minP: d.minP, launchedAt: 0, withdrawn: false});
-  var SPAN = TIME.DAYS_PER_MONTH * 3;      /* ٣ شهور: تقدير أقل تقلباً من شهر واحد */
   try {
     for(var i = 0; i < SPAN; i++){
       G2.clock.simMinute += TIME.MINUTES_PER_DAY;
       dayFlow(G2);
     }
-  } catch(e){ return 0; }
+  } catch(e){ return certMonthVolumeEstimate(G, d); }
   var total = 0;
   (G2.deposits || []).forEach(function(x){ if(x.product === key) total += x.principal; });
-  return Math.round(total / 3);
+  var out = Math.round(total / 6);
+  if(!(out > 0)) return certMonthVolumeEstimate(G, d);
+  return out;
+}
+/* المعادلة اليدوية: نفس منطق الفرع، من غير محاكاة */
+function certMonthVolumeEstimate(G, d){
+  var rate = certRateOf(G, d);
+  var own = certDemandPull(G, rate);
+  var others = 0;
+  var pr = G.pricing || newPricing();
+  CERTIFICATES.forEach(function(c){ others += certDemandPull(G, Math.max(0, productRate(pr.deposit, c.spread))); });
+  certDesigns(G).forEach(function(x){ if(!x.withdrawn) others += certDemandPull(G, certRateOf(G, x)); });
+  var share = own / (own + others);
+  var total = 0;
+  (G.branches || []).forEach(function(b){
+    total += Math.round(branchCertBase(G, b) * 0.4 * 0.30 * TIME.DAYS_PER_MONTH * share);
+  });
+  return Math.max(0, total);
 }
 /* مواصفات أي شهادة: المدمجة أو اللي هو صمّمها */
 function certSpec(G, key){
@@ -9867,8 +9886,9 @@ function prodRowHtml(G, r){
   var en = G.lang === 'en';
   return '<div class="prow" onclick="prodSheet(\'' + r.key + '\')">' +
     '<div class="pn"><b>' + esc(en ? r.en : r.ar) + '</b><i>' + esc(kindLabel(G, r.kind)) + ' · ' +
-      esc(iso(String(r.units))) + ' ' + esc(t(G, 'prodUnits')) + ' · ' + esc(t(G, 'prodVolume')) + ' ' +
-      esc(r.volume > 0 ? moneyShort(G, r.volume) : '—') + '</i></div>' +
+      (r.units === 0 && r.kind === 'cert' ? esc(t(G, 'certNoSales'))
+        : esc(iso(String(r.units))) + ' ' + esc(t(G, 'prodUnits')) + ' · ' + esc(t(G, 'prodVolume')) + ' ' +
+          esc(r.volume > 0 ? moneyShort(G, r.volume) : '—')) + '</i></div>' +
     '<div class="pv"><b class="' + (r.net >= 0 ? 'teal' : 'red') + '">' +
       esc((r.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(r.net))) + '</b>' +
       '<i>' + esc(t(G, 'prodNet')) + '</i></div></div>';
