@@ -259,7 +259,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-projsale", at: "bank-ceo-projsale · 29 Dec 19:33", stage: 3};
+var BUILD = {name: "bank-ceo-dailyacc", at: "bank-ceo-dailyacc · 29 Dec 19:39", stage: 3};
 var BUILD_STAGE = 3;
 /* ==== js/money.js ==== */
 'use strict';
@@ -3647,6 +3647,17 @@ function matureDeposits(G){
   G.deposits = keep;
 }
 /* استحقاق الفايدة: الشهر = يوم لعبة واحد، عشان الأرقام تتفق مع بعضها */
+/* حصة اليوم من رقم شهري: بتتقسم على ٣٠، والباقي بيتجمّع في عدّاد صغير
+   عشان مجموع ٣٠ يوم يطلع بالظبط = القيد الشهري القديم. من غير العدّاد
+   كان كل يوم بيتقرّب لوحده والفرق بيتراكم. */
+function dailyShare(holder, key, monthly){
+  if(!holder) return 0;
+  if(!holder.dCarry) holder.dCarry = {};
+  var num = (holder.dCarry[key] || 0) + Math.round(monthly || 0);
+  var out = Math.floor(num / TIME.DAYS_PER_MONTH);
+  holder.dCarry[key] = num - out * TIME.DAYS_PER_MONTH;
+  return out;
+}
 function accrueAll(G){
   var at = G.clock.simMinute;
   matureDeposits(G);
@@ -4363,7 +4374,56 @@ function cardsFlow(G, rng){
   });
   return made;
 }
-/* ===== الشهر: كل كارت بيدفع تكلفته ويجيب دخله ===== */
+/* ===== كل يوم: خدمة الكارت والعمولة والاحتيال والفايدة بحصة ١/٣٠ =====
+   كانت كلها بتتقيد مرة واحدة في الشهر، فالكارت اللي بيتصدر النهاردة كان
+   بيبان بصفر لحد الشهر اللي بعده. القيود بتتجمّع لكل منتج في كل فرع
+   (قيدين في اليوم بالكتير) بدل قيد لكل كارت — الدفتر بيفضل مقروء والحجم
+   ما ينفجرش مع كل كارت جديد. الرسوم السنوية فضلت حدث سنوي لوحدها. */
+function cardsDay(G){
+  var at = G.clock.simMinute;
+  var by = {};
+  (G.cards || []).forEach(function(c){
+    if(c.status === 'written-off') return;
+    var p = cardProduct(c.product, G);
+    if(!p) return;
+    var k = p.key + '|' + (c.branch || '-');
+    var b = by[k];
+    if(!b) b = by[k] = {p: p, branch: c.branch, svc: 0, inter: 0, fraud: 0, due: 0};
+    /* 1. مصروف التشغيل */
+    b.svc += dailyShare(c, 'svc', MONEY.fromPounds(p.serviceP));
+    if(p.kind === 'purchase'){
+      /* 2. عمولة التاجر والاحتيال على اللي اتصرف */
+      var spend = MONEY.pct(cardFloatOf(G, c), p.spendShare);
+      if(spend > 0){
+        b.inter += dailyShare(c, 'inter', MONEY.pct(spend, p.interchange));
+        b.fraud += dailyShare(c, 'fraud', MONEY.pct(spend, p.fraud));
+      }
+      return;
+    }
+    /* 3. فايدة على الرصيد المستحق — زي القروض والودائع: ١/٣٠ كل يوم */
+    if(c.status === 'npl' || c.balance <= 0) return;
+    var due = Math.round(c.balance * (p.rate / 12 / TIME.DAYS_PER_MONTH));
+    if(due > 0){ c.balance += due; b.due += due; }
+  });
+  Object.keys(by).forEach(function(k){
+    var b = by[k];
+    var name = G.lang === 'en' ? b.p.en : b.p.ar;
+    var cost = b.svc + b.fraud;
+    if(cost > 0){
+      post(G.journal, 'تشغيل كروت ' + name, [
+        {a: 'opex', d: cost}, {a: 'cash', c: cost}
+      ], {at: at, branch: b.branch, prod: b.p.key});
+    }
+    var inc = b.inter + b.due;
+    if(inc > 0){
+      var lines = [{a: 'cash', d: inc}];
+      if(b.inter > 0) lines.push({a: 'feeIncome', c: b.inter});
+      if(b.due > 0) lines.push({a: 'intIncome', c: b.due});
+      post(G.journal, 'دخل كروت ' + name, lines, {at: at, branch: b.branch, prod: b.p.key});
+    }
+  });
+}
+/* ===== الشهر: الرسوم السنوية، السداد، التعثر، والمشتريات الجديدة ===== */
 function cardsMonth(G){
   var at = G.clock.simMinute;
   var out = {fees: 0, interest: 0, cost: 0, losses: 0};
@@ -4383,48 +4443,11 @@ function cardsMonth(G){
         out.fees += annual;
       }
     }
-    /* 2. مصروف التشغيل: لكل كارت، كل شهر */
-    var service = MONEY.fromPounds(p.serviceP);
-    if(service > 0){
-      post(G.journal, 'تشغيل كارت ' + c.customer, [
-        {a: 'opex', d: service}, {a: 'cash', c: service}
-      ], {at: at, branch: c.branch, prod: p.key});
-      out.cost += service;
-    }
-    var float = cardFloatOf(G, c);
+    /* 2. كارت المشتريات: مفيش شهرية غير الرسوم السنوية فوق */
+    if(p.kind === 'purchase') return;
 
-    if(p.kind === 'purchase'){
-      /* عمولة التاجر على اللي اتصرف، والاحتيال بيتحمل على المنتج */
-      var spend = MONEY.pct(float, p.spendShare);
-      if(spend > 0){
-        var inter = MONEY.pct(spend, p.interchange);
-        if(inter > 0){
-          post(G.journal, 'عمولة مشتريات كارت ' + c.customer, [
-            {a: 'cash', d: inter}, {a: 'feeIncome', c: inter}
-          ], {at: at, branch: c.branch, prod: p.key});
-          out.fees += inter;
-        }
-        var fraud = MONEY.pct(spend, p.fraud);
-        if(fraud > 0){
-          post(G.journal, 'احتيال كارت ' + c.customer, [
-            {a: 'opex', d: fraud}, {a: 'cash', c: fraud}
-          ], {at: at, branch: c.branch, prod: p.key});
-          out.losses += fraud;
-        }
-      }
-      return;
-    }
-
-    /* 3. بطاقة ائتمان: فايدة على الرصيد المستحق */
+    /* 3. بطاقة ائتمان: الفايدة بقت يومية في cardsDay — هنا السداد بس */
     if(c.status === 'npl' || c.balance <= 0) return;
-    var due = MONEY.pct(c.balance, p.rate / 12);
-    if(due > 0){
-      post(G.journal, 'فايدة بطاقة ' + c.customer, [
-        {a: 'cardRecv', d: due}, {a: 'intIncome', c: due}
-      ], {at: at, branch: c.branch, prod: p.key});
-      c.balance += due;
-      out.interest += due;
-    }
     /* 4. السداد: لو العميل اتأخر، التأخير بيتسجل — والتعثر بيفتح مخصص */
     var miss = rng.next() < (p.missChance || 0.05);
     if(miss){
@@ -4642,6 +4665,7 @@ function cardDesignRun(G, d){
     for(var i = 0; i < SPAN; i++){
       G2.clock.simMinute += TIME.MINUTES_PER_DAY;
       dayFlow(G2);
+      cardsDay(G2);
       if((i + 1) % TIME.DAYS_PER_MONTH === 0) cardsMonth(G2);
     }
   } catch(e){ return cardEstimate(G, d, false); }
@@ -4828,7 +4852,66 @@ function programFloat(G, p, st){
   dep.rate = p.floatRate;
   return dep.principal;
 }
-/* الشهر: إيراد، مصروف، استهلاك، ونمو */
+/* فلوت البرنامج الحالي من غير ما نلمسه */
+function programFloatOf(G, s){
+  var dep = null;
+  (G.deposits || []).forEach(function(d){ if(d.id === s.floatDep) dep = d; });
+  return dep ? Math.max(0, dep.principal) : 0;
+}
+/* ===== كل يوم: الإيراد والمصروف والاستهلاك وفايدة الفلوت بحصة ١/٣٠ =====
+   قبل كده كانوا بيتقيدوا مرة واحدة في الشهر، فالمنتج اللي بيتعمل النهاردة
+   كان بيفضل صفر لحد أول الشهر اللي بعده وبيبان عطل. دلوقتي كل يوم بحصته،
+   والعدّاد بيضمن إن مجموع ٣٠ يوم = رقم القيد الشهري القديم. قيدين في اليوم
+   لكل برنامج (تكلفة ودخل) بدل أربعة. */
+function programsDay(G){
+  var at = G.clock.simMinute;
+  var st = ensurePrograms(G);
+  var out = {income: 0, cost: 0};
+  PROGRAMS.forEach(function(p){
+    var s = st[p.key];
+    if(!s.on || s.units <= 0) return;
+    var name = G.lang === 'en' ? p.en : p.ar;
+    /* 1. استهلاك التجهيزات: على ٣٦ شهر، يوم بيوم */
+    var dep = dailyShare(s, 'dep', s.book / PROGRAM_LIFE_MONTHS);
+    /* 2. الإيراد */
+    var feeM = MONEY.fromPounds(p.feeP) * s.units;
+    if(p.mdr) feeM += MONEY.pct(MONEY.fromPounds(p.turnoverP) * s.units, p.mdr);
+    if(p.feePerWithdrawalP) feeM += MONEY.fromPounds(p.feePerWithdrawalP) * (p.withdrawalsPerMonth * s.units);
+    var fee = dailyShare(s, 'fee', feeM);
+    /* 3. التشغيل والاحتيال */
+    var costM = MONEY.fromPounds(p.serviceP) * s.units;
+    if(p.fraud && p.turnoverP) costM += MONEY.pct(MONEY.fromPounds(p.turnoverP) * s.units, p.fraud);
+    var cost = dailyShare(s, 'cost', costM);
+    /* 4. الفلوت بيتظبط على قد الوحدات، وفايدته بتتحمل يوم بيوم.
+       الضبط هنا مش شهري: البرنامج اللي بيتعمل النهاردة لازم فلوسه
+       وفايدته يبقوا موجودين من أول يوم. */
+    programFloat(G, p, s);
+    var floatCost = dailyShare(s, 'float', MONEY.pct(programFloatOf(G, s), p.floatRate / 12));
+
+    /* قيد التكلفة: استهلاك + تشغيل + فايدة فلوت */
+    var opex = cost + dep;
+    if(opex > 0 || floatCost > 0){
+      var lines = [];
+      if(opex > 0) lines.push({a: 'opex', d: opex});
+      if(floatCost > 0) lines.push({a: 'intExpense', d: floatCost});
+      if(dep > 0) lines.push({a: 'fixed', c: dep});
+      var cashOut = cost + floatCost;
+      if(cashOut > 0) lines.push({a: 'cash', c: cashOut});
+      post(G.journal, 'تشغيل ' + name, lines, {at: at, prod: p.key});
+      if(dep > 0) s.book = Math.max(0, s.book - dep);
+      out.cost += opex + floatCost;
+    }
+    /* قيد الإيراد */
+    if(fee > 0){
+      post(G.journal, 'إيراد ' + name, [
+        {a: 'cash', d: fee}, {a: 'feeIncome', c: fee}
+      ], {at: at, prod: p.key});
+      out.income += fee;
+    }
+  });
+  return out;
+}
+/* الشهر: النمو وظبط الفلوت — الفلوس بقت يومية فوق */
 function programsMonth(G){
   var at = G.clock.simMinute;
   var st = ensurePrograms(G);
@@ -4836,40 +4919,6 @@ function programsMonth(G){
   PROGRAMS.forEach(function(p){
     var s = st[p.key];
     if(!s.on || s.units <= 0) return;
-    /* 1. استهلاك التجهيزات: على ٣٦ شهر */
-    var dep = Math.round(s.book / PROGRAM_LIFE_MONTHS);
-    if(dep > 0){
-      post(G.journal, 'استهلاك ' + (G.lang === 'en' ? p.en : p.ar), [
-        {a: 'opex', d: dep}, {a: 'fixed', c: dep}
-      ], {at: at, prod: p.key});
-      s.book = Math.max(0, s.book - dep);
-      out.cost += dep;
-    }
-    /* 2. الإيراد */
-    var fee = MONEY.fromPounds(p.feeP) * s.units;
-    if(p.mdr){
-      fee += MONEY.pct(MONEY.fromPounds(p.turnoverP) * s.units, p.mdr);
-    }
-    if(p.feePerWithdrawalP){
-      fee += MONEY.fromPounds(p.feePerWithdrawalP) * (p.withdrawalsPerMonth * s.units);
-    }
-    if(fee > 0){
-      post(G.journal, 'إيراد ' + (G.lang === 'en' ? p.en : p.ar), [
-        {a: 'cash', d: fee}, {a: 'feeIncome', c: fee}
-      ], {at: at, prod: p.key});
-      out.income += fee;
-    }
-    /* 3. التشغيل والاحتيال */
-    var cost = MONEY.fromPounds(p.serviceP) * s.units;
-    if(p.fraud && p.turnoverP){
-      cost += MONEY.pct(MONEY.fromPounds(p.turnoverP) * s.units, p.fraud);
-    }
-    if(cost > 0){
-      post(G.journal, 'تشغيل ' + (G.lang === 'en' ? p.en : p.ar), [
-        {a: 'opex', d: cost}, {a: 'cash', c: cost}
-      ], {at: at, prod: p.key});
-      out.cost += cost;
-    }
     /* 4. النمو: كل وحدة جديدة بتتكلف كاش — لو الخزنة مش سامحة، البرنامج بيقف مكانه */
     var cap = p.capPerBranch * Math.max(1, (G.branches || []).length);
     if(s.units < cap){
@@ -4879,15 +4928,6 @@ function programsMonth(G){
       if(bal(G.journal, 'cash') > growCost + MONEY.fromPounds(1000000)){
         programSpend(G, p, add, s);
       }
-    }
-    /* 5. فلوت: بيتظبط على قد الوحدات، والفايدة عليه بتتحمل على البرنامج */
-    var principal = programFloat(G, p, s);
-    var floatCost = MONEY.pct(principal, p.floatRate / 12);
-    if(floatCost > 0){
-      post(G.journal, 'فايدة فلوت ' + (G.lang === 'en' ? p.en : p.ar), [
-        {a: 'intExpense', d: floatCost}, {a: 'cash', c: floatCost}
-      ], {at: at, prod: p.key});
-      out.cost += floatCost;
     }
   });
   return out;
@@ -4959,9 +4999,46 @@ function raiseNplCard(G, l){
       : 'المخصص شايل نص القرض. الشطب أرخص من التظاهر.'
   }, 2 * TIME.MINUTES_PER_DAY);
 }
+/* ===== توزيع المخصص الافتتاحي على الفروع مرة واحدة =====
+   المركز الافتتاحي بيشيل المخصص كقيد مش متعلّم على فرع. المشكلة إن
+   الشطب والتنفيذ بيدوّروا على مخصص الفرع بس، فالقرض اللي من الكتاب
+   القديم كان بيتشطب بكامل قيمته والمخصص يفضل قاعد على الميزانية للأبد.
+   بنوزّعه مرة واحدة بقيد إعادة تصنيف (مفيش أي أثر على الأرباح). */
+function tagOpeningAllowance(G){
+  var at = G.clock.simMinute;
+  var untagged = 0;
+  G.journal.entries.forEach(function(e){
+    if(e.branch) return;
+    e.lines.forEach(function(l){ if(l.a === 'allowance') untagged += (l.c || 0) - (l.d || 0); });
+  });
+  if(untagged <= 0) return 0;
+  /* الوزن = كتاب القروض لكل فرع (مش الحاجة: فرع من غير متعثرين لسه بياخد نصيبه) */
+  var book = {}, total = 0;
+  G.branches.forEach(function(b){ book[b.id] = 0; });
+  G.loans.forEach(function(l){
+    if(l.left <= 0 || book[l.branch] == null) return;
+    book[l.branch] += l.left; total += l.left;
+  });
+  if(total <= 0) return 0;
+  post(G.journal, 'توزيع المخصص الافتتاحي', [
+    {a: 'allowance', d: untagged}, {a: 'retained', c: untagged}
+  ], {at: at});
+  var left = untagged;
+  var ids = G.branches.map(function(b){ return b.id; });
+  ids.forEach(function(id, i){
+    var share = (i === ids.length - 1) ? left : Math.round(untagged * book[id] / total);
+    if(share <= 0) return;
+    left -= share;
+    post(G.journal, 'مخصص افتتاحي — ' + (branchOfG(G, id) || {}).name, [
+      {a: 'retained', d: share}, {a: 'allowance', c: share}
+    ], {at: at, branch: id});
+  });
+  return untagged;
+}
 /* المخصص المطلوب لكل فرع، والفرق بيتحجز من أرباح الشهر */
 function provisioning(G){
   var at = G.clock.simMinute;
+  tagOpeningAllowance(G);
   /* 1. الحاجة لكل فرع */
   var needs = {}, totalNeed = 0;
   G.branches.forEach(function(b){
@@ -4983,15 +5060,7 @@ function provisioning(G){
   });
   G.branches.forEach(function(b){
     var need = needs[b.id] || 0;
-    var have = 0;
-    G.journal.entries.forEach(function(e){
-      if(e.branch !== b.id) return;
-      e.lines.forEach(function(l2){
-        if(l2.a !== 'allowance') return;
-        have += (l2.c || 0) - (l2.d || 0);
-      });
-    });
-    if(untagged > 0 && totalNeed > 0 && need > 0) have += Math.round(untagged * need / totalNeed);
+    var have = allowanceOf(G, b.id);
     var delta = need - have;
     if(delta > 0){
       post(G.journal, 'مخصص قروض ' + b.name, [
@@ -5041,6 +5110,8 @@ function restructure(G, l, months){
   var m = months || Math.max(6, Math.round((l.term || 12) * 0.6));
   l.term = l.term + m;
   l.inst = Math.max(1, Math.round(l.left * (1 + l.rate) / Math.max(1, l.term - l.paid)));
+  /* إعادة الهيكلة بتشيل علامة التعثر: القرض رجع يدفع، والمخصص بيتفك.
+     (لو ساب علامة، التحصيل بيمسحها في أول دفعة على أي حال.) */
   l.misses = 0;
   l.status = 'restructured';
   l.nextAt = G.clock.simMinute + TIME.MINUTES_PER_DAY;
@@ -8623,6 +8694,10 @@ function ensureSchedule(G){
 function midDay(G){
   accrueAll(G);
   collectAll(G);
+  /* منتجات الشهر بتستحق كل يوم بحصتها، عشان المنتج اللي بيتعمل النهاردة
+     يبان رقمه بكرة مش بعد ٣٠ يوم */
+  if(STAGE >= 2 && typeof cardsDay === 'function') cardsDay(G);
+  if(STAGE >= 3 && typeof programsDay === 'function') programsDay(G);
 }
 
 /* قفل اليوم: مرتبات، إيجار، أقساط، ثم قيد اليومية */
