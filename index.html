@@ -181,6 +181,60 @@ svg.bank-map .map-open{cursor:pointer}
 .sell-h{font-weight:800;font-size:13px;color:var(--gold2);margin-bottom:6px}
 .sell-sheet .rows .r{padding:3px 0}
 .sell-sheet .mini{color:var(--muted);margin-top:4px}
+
+/* ================= الكارت ككارت =================
+   كل منتج كارت بيترسم كارت حقيقي: شريحة، رقم مقنّع، اسم، تاريخ، وعلامة شبكة.
+   النسب زي الكارت البلاستيك (٨٥.٦ × ٥٤ مم)، وكل درجة ليها شكلها. */
+.pcard{position:relative;width:100%;aspect-ratio:1.586;border-radius:14px;padding:12px 14px;
+  box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;
+  overflow:hidden;margin:8px 0 2px;direction:ltr;
+  box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
+.pcard .pc-row{display:flex;align-items:center;justify-content:space-between}
+.pcard .pc-bank{font-weight:800;font-size:13px;letter-spacing:.2px}
+.pcard .pc-mark{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:900;border:1px solid rgba(255,255,255,.35)}
+.pcard .pc-chip{width:30px;height:23px;border-radius:5px;
+  background:linear-gradient(135deg,#e8c76a,#b8923a 55%,#f2dfa4);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);position:relative}
+.pcard .pc-chip:after{content:'';position:absolute;inset:5px 6px;border-radius:2px;
+  border:.5px solid rgba(0,0,0,.28);border-left:none;border-right:none}
+.pcard .pc-num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:1.6px;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.pcard .pc-bot{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.pcard .pc-lbl{font-size:8px;opacity:.72;letter-spacing:.6px;text-transform:uppercase;display:block}
+.pcard .pc-holder{font-size:11px;font-weight:700;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .pc-exp{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.pcard .pc-net{font-size:10px;font-weight:900;letter-spacing:1px;opacity:.85}
+.pcard .pc-tag{position:absolute;top:10px;inset-inline-end:44px;font-size:9px;font-weight:800;
+  padding:2px 6px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25)}
+/* الدرجات: كل واحدة شكل مختلف، مش نفس الكارت بلون تاني */
+.pc-classic{background:linear-gradient(140deg,#1b2a46,#0f1b2e 60%,#22344f);color:#e8eef8;border:1px solid #35496b}
+.pc-gold{background:linear-gradient(140deg,#4a3a12,#8a6a1e 35%,#c9a949 62%,#6d5214);color:#241c06;
+  border:1px solid #d8bb63}
+.pc-gold .pc-bank,.pc-gold .pc-num,.pc-gold .pc-holder,.pc-gold .pc-exp{color:#1d1704}
+.pc-gold .pc-lbl{color:#3a2f0d;opacity:.8}
+.pc-gold .pc-mark{border-color:rgba(0,0,0,.35);color:#241c06}
+.pc-online{background:linear-gradient(150deg,#0d2b2b,#12413c 55%,#0a2222);color:#d8f7ee;border:1px solid #1f5c52}
+.pc-instal{background:linear-gradient(150deg,#2a1a3d,#3f2a5c 55%,#221436);color:#efe6ff;border:1px solid #523a75}
+.pc-credit-classic{background:linear-gradient(140deg,#13243b,#0c1626 60%,#1a2c46);color:#dfe9f7;border:1px solid #2f4364}
+.pc-credit-gold{background:linear-gradient(140deg,#3d3010,#7d611b 38%,#bfa044 64%,#5c450f);color:#1f1803;
+  border:1px solid #d3b55d}
+.pc-credit-gold .pc-bank,.pc-credit-gold .pc-num,.pc-credit-gold .pc-holder,.pc-credit-gold .pc-exp{color:#1a1403}
+.pc-credit-gold .pc-lbl{color:#332a0b;opacity:.8}
+.pc-credit-instal{background:linear-gradient(140deg,#301a2e,#4d2748 55%,#241023);color:#ffe9f7;border:1px solid #6b3a63}
+.pcard-line{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--muted);
+  margin-top:6px;gap:8px}
+.pcard-line b{color:var(--txt)}
+/* جدول اقتصاد المنتجات */
+.prow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.prow:last-child{border-bottom:none}
+.prow .pn{flex:1;min-width:0}
+.prow .pn b{display:block;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pn i{font-style:normal;font-size:10px;color:var(--muted)}
+.prow .pv{text-align:end;font-variant-numeric:tabular-nums}
+.prow .pv b{display:block;font-size:12.5px;font-weight:800}
+.prow .pv i{font-style:normal;font-size:10px;color:var(--muted)}
+.pkind{font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -205,7 +259,8 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-rebase", at: "bank-ceo-rebase · 29 Dec 18:15"};
+var BUILD = {name: "bank-ceo-certs", at: "bank-ceo-certs · 29 Dec 18:28", stage: 1};
+var BUILD_STAGE = 1;
 /* ==== js/money.js ==== */
 'use strict';
 /* ================= الفلوس: أرقام صحيحة =================
@@ -259,10 +314,13 @@ var ACCOUNTS = {
   loans:       {type: 'A', ar: 'قروض العملاء',       en: 'Loans to customers'},
   /* المخصص بيتسجل برصيد دائن جوه الأصول (سالب) — مش بند منفصل في الالتزامات */
   allowance:   {type: 'A', ar: 'مخصص قروض متعثرة',   en: 'Allowance for loan losses'},
+  cardRecv:    {type: 'A', ar: 'مدينون بطاقات ائتمانية', en: 'Credit card receivables'},
+  cardAllow:   {type: 'A', ar: 'مخصص بطاقات ائتمانية', en: 'Allowance for card losses'},
   fixed:       {type: 'A', ar: 'أصول ثابتة',         en: 'Fixed assets'},
   projects:    {type: 'A', ar: 'استثمارات في مشاريع', en: 'Project investments'},
   investments: {type: 'A', ar: 'محفظة أوراق مالية',  en: 'Securities portfolio'},
   deposits:    {type: 'L', ar: 'ودائع العملاء',      en: 'Customer deposits'},
+  certAccrued: {type: 'L', ar: 'فوايد مستحقة على الشهادات', en: 'Accrued certificate interest'},
   borrowings:  {type: 'L', ar: 'اقتراض',             en: 'Borrowings'},
   capital:     {type: 'E', ar: 'رأس المال',          en: 'Capital'},
   retained:    {type: 'E', ar: 'أرباح محتجزة',       en: 'Retained earnings'},
@@ -336,6 +394,15 @@ function auditPosting(G, entry, total){
   var eq = Math.abs(quickEquity(G.journal));
   var cap = Math.max(MONEY.fromPounds(500000), Math.round(eq * 0.05));
   if(pl <= cap) return null;
+  /* شطب أصل موجود مش قيد جديد: خسارة مشروع أو شطب قرض بيمسح أصل كان على
+     الدفاتر، فمبلغه محدود بحجم الأصل ومش رقم طلع من الهوا. اللي بيتسجل
+     هو المصروف اللي بيطلع كاش من غير أصل وراه */
+  for(var j = 0; j < entry.lines.length; j++){
+    var ln = entry.lines[j];
+    if(!ln.c || ln.a === 'cash') continue;
+    var A2 = ACCOUNTS[ln.a];
+    if(A2 && A2.type === 'A' && ln.c >= pl * 0.5) return null;
+  }
   return recordAudit(G, {kind: 'posting', memo: entry.memo, branch: entry.branch,
                          amount: pl, at: entry.at, cap: cap});
 }
@@ -359,7 +426,7 @@ function post(J, memo, lines, meta){
   if(dr === 0) return null;
   var entry = {id: 'je' + (J.nextId++), memo: memo, at: meta && meta.at != null ? meta.at : 0,
                lines: lines.slice(), reverses: (meta && meta.reverses) || null,
-               branch: (meta && meta.branch) || null};
+               branch: (meta && meta.branch) || null, prod: (meta && meta.prod) || null};
   if(J.owner && typeof auditPosting === 'function'){
     try { auditPosting(J.owner, entry, dr); } catch(e){}
   }
@@ -380,7 +447,7 @@ function reverse(J, entryId, memo){
   var flip = e.lines.map(function(l){ return {a: l.a, d: l.c || 0, c: l.d || 0}; });
   /* العكس بيرجع لنفس الفرع اللي اتكتب فيه القيد الأصلي، وإلا حساب الفرع
      بيفضل شايل الغلط بعد ما البنك يكون صلّحه */
-  return post(J, memo || ('عكس ' + e.memo), flip, {reverses: entryId, at: e.at, branch: e.branch || null});
+  return post(J, memo || ('عكس ' + e.memo), flip, {reverses: entryId, at: e.at, branch: e.branch || null, prod: e.prod || null});
 }
 function bal(J, account){ return J.balances[account] || 0; }
 function totalByType(J, type){
@@ -843,6 +910,20 @@ var I18N = {
     ifNothing: 'لو مردتش', daysPassed: 'أيام عدّت', interestIn: 'فوايد قروض دخلت', interestOut: 'فوايد ودائع اتدفعت',
     payrollPaid: 'مرتبات اتدفعت', instalmentsIn: 'أقساط اتحصّلت', waiting: 'قرارات مستنياك',
     minutes: 'دقيقة لعبة', settings: 'الإعدادات', save: 'الحفظ',
+    prodEconomy: 'اقتصاد المنتجات', prodLast30: 'آخر ٣٠ يوم', prodAll: 'من الأول',
+    prodTapHint: 'دوس على أي منتج تشوف بنوده لوحده',
+    prodKindDeposit: 'وديعة', prodKindCert: 'شهادة', prodKindLoan: 'قرض',
+    prodKindPurchase: 'كارت مشتريات', prodKindCredit: 'بطاقة ائتمان', prodKindProgram: 'برنامج',
+    prodUnits: 'وحدات', prodVolume: 'الحجم', prodNet: 'الصافي', prodIncome: 'دخل', prodCost: 'مصروف',
+    prodFtp: 'فايدة تمويل داخلية (FTP)', prodFtpNote: 'توزيع داخلي بين المنتجات — مجموعه صفر، ومش دخل جديد للبنك',
+    prodBank: 'بنود على مستوى البنك', prodTotalProducts: 'مجموع المنتجات',
+    prodRecon: 'مجموع المنتجات + بنود البنك = صافي قائمة الدخل', prodReconOk: 'مطابق',
+    prodFtpPos: 'مركز التمويل (FTP)',
+    prodFtpPosNote: 'الودائع أكتر من القروض: الفرق ده تمويل زيادة في البنك — بيتحسب على البنك مش على منتج',
+    prodCards: 'الكروت', prodPrograms: 'برامج ومحطات',
+    progStart: 'ابدأ', progExpand: 'وسّع', progOff: 'مقفول', progCost: 'تجهيز', progBook: 'قيمة الأصل',
+    progFloat: 'فلوت', progLaunched: 'اشتغل', progExpanded: 'اتوسّع', progNoCash: 'الخزنة مش كفاية للتجهيز',
+    progCap: 'وصل لآخر سعة', progPerMonth: 'في الشهر', progFloatNote: 'الفلوت بيموّل قروضك — قيمته في هامش القروض',
     rebaseTitle: 'تسوية مرة واحدة',
     rebaseLine: 'شيلنا {cleared} فايد مستحقة قديمة كانت متجمّعة بمعدل ٣٠ ضعف المعدل الصح (من {before} لـ{after}). الكاش وأصل القرض ما اتلمسوش — القيود في التقارير.',
     saved: 'محفوظ', notSaved: 'الحفظ مش شغال', close: 'اقفل',
@@ -982,6 +1063,20 @@ var I18N = {
     ifNothing: 'If you do nothing', daysPassed: 'Days passed', interestIn: 'Loan interest earned', interestOut: 'Deposit interest paid',
     payrollPaid: 'Payroll paid', instalmentsIn: 'Instalments collected', waiting: 'Decisions waiting',
     minutes: 'game minutes', settings: 'Settings', save: 'Save',
+    prodEconomy: 'Product economics', prodLast30: 'Last 30 days', prodAll: 'All time',
+    prodTapHint: 'Tap a product to see its own lines',
+    prodKindDeposit: 'Deposit', prodKindCert: 'Certificate', prodKindLoan: 'Loan',
+    prodKindPurchase: 'Purchase card', prodKindCredit: 'Credit card', prodKindProgram: 'Program',
+    prodUnits: 'units', prodVolume: 'Volume', prodNet: 'Net', prodIncome: 'Income', prodCost: 'Cost',
+    prodFtp: 'Internal funding (FTP)', prodFtpNote: 'Internal split across products — sums to zero, not new bank income',
+    prodBank: 'Bank-level lines', prodTotalProducts: 'Product total',
+    prodRecon: 'Products + bank lines = income statement net', prodReconOk: 'matches',
+    prodFtpPos: 'Funding position (FTP)',
+    prodFtpPosNote: 'Deposits exceed loans: that surplus is bank-level funding, not a product result',
+    prodCards: 'Cards', prodPrograms: 'Programs and networks',
+    progStart: 'Launch', progExpand: 'Expand', progOff: 'Not launched', progCost: 'Setup', progBook: 'Book value',
+    progFloat: 'Float', progLaunched: 'Launched', progExpanded: 'Expanded', progNoCash: 'Not enough cash for the setup',
+    progCap: 'At capacity', progPerMonth: 'per month', progFloatNote: 'The float funds your loans — its value shows in the loan margin',
     rebaseTitle: 'One-time adjustment',
     rebaseLine: 'Cleared {cleared} of old accrued interest that had built up at 30x the correct rate (from {before} to {after}). Cash and loan principal untouched — the entry is in Reports.',
     saved: 'Saved', notSaved: 'Save unavailable', close: 'Close',
@@ -1092,8 +1187,11 @@ function isRtl(G){ return ((I18N[(G && G.lang) || 'ar'] || I18N.ar).dir === 'rtl
    البنك بيبدأ صغير: فرع واحد، أربع وظائف إدارية، ورأس مال محدود.
    كل مبلغ هنا بالقروش (عدد صحيح). */
 
-var SAVE_VERSION = 7;   /* ٧: تسوية الفايد المستحقة القديمة — قيد واحد، مرة واحدة */
+var SAVE_VERSION = 8;   /* ٨: الشهادات والكروت والبرامج — منتجات ليها دفاترها */
 var START_CAPITAL = 5000000000;       /* 50 مليون جنيه بالقروش: بنك صغير بفرع واحد */
+/* مراحل التسليم: ١ شهادات، ٢ كروت، ٣ برامج ومحطات، ٤ اعتمادات بالدولار.
+   البيلد بيحقن رقم المرحلة؛ ولو مش موجود (اختبارات) بنشتغل بالكامل. */
+var STAGE = (typeof BUILD_STAGE === 'number') ? BUILD_STAGE : 4;
 
 function newGame(seed, nowReal){
   var rng = newRng(seed || 7);
@@ -1114,6 +1212,8 @@ function newGame(seed, nowReal){
     employees: [],
     deposits: [],
     loans: [],
+    cards: [],
+    programs: null,
     journal: newJournal(),
     inbox: [],
     decisionsLeft: 0,
@@ -1135,7 +1235,7 @@ function newGame(seed, nowReal){
     lastClosedDay: 0,
     audit: [],
     seen: {},
-    seq: {dep: 0, loan: 0, emp: 0, ev: 0}
+    seq: {dep: 0, loan: 0, emp: 0, ev: 0, card: 0}
   };
   if(typeof linkJournal === 'function') linkJournal(G);
   G.rivals = newRivals();
@@ -3230,10 +3330,32 @@ function sellBranch(G, branchId){
    دول بيدخلوا الدفتر من نفس الباب، مش أرقام مزروعة. */
 
 var DEPOSIT_PRODUCTS = [
-  {key: 'current', ar: 'حساب جاري', en: 'Current account', spread: -0.11, term: 0},
-  {key: 'savings', ar: 'حساب توفير', en: 'Savings account', spread: -0.02, term: 0},
-  {key: 'cd3',     ar: 'شهادة ٣ شهور', en: '3-month CD', spread: 0.04, term: 3},
-  {key: 'cd12',    ar: 'شهادة سنة', en: '12-month CD', spread: 0.07, term: 12}
+  {key: 'current', ar: 'حساب جاري', en: 'Current account', spread: -0.11, months: 0},
+  {key: 'savings', ar: 'حساب توفير', en: 'Savings account', spread: -0.02, months: 0},
+  {key: 'cd3',     ar: 'وديعة ٣ شهور', en: '3-month deposit', spread: 0.04, months: 3},
+  {key: 'cd12',    ar: 'وديعة سنة', en: '12-month deposit', spread: 0.07, months: 12}
+];
+
+/* ===== شهادات الادخار =====
+   منتج لوحده: مدة، فايدة ثابتة أو متغيرة، فايدة بتتدفع كل شهر أو مع الاستحقاق،
+   وحد أدنى للشراء. الفايدة بتستحق يوم بيوم على حساب مستقل (فايد مستحقة على
+   الشهادات)، والدفع الشهري بيسدّد المستحق من غير ما يلمس الأرباح تاني. */
+var CERTIFICATES = [
+  {key: 'cert3m',  months: 3,  mode: 'fixed',    pay: 'maturity', minP: 10000,  spread: 0.015,
+   ar: 'شهادة ادخار ٣ شهور', en: '3-month certificate',
+   note: 'أقصر مدة وأقل فايدة — فايدة مع الاستحقاق'},
+  {key: 'cert6m',  months: 6,  mode: 'fixed',    pay: 'monthly',  minP: 25000,  spread: 0.025,
+   ar: 'شهادة ادخار ٦ شهور', en: '6-month certificate',
+   note: 'فايدة كل شهر في إيد العميل — من غير تراكم'},
+  {key: 'cert12m', months: 12, mode: 'fixed',    pay: 'maturity', minP: 50000,  spread: 0.035,
+   ar: 'شهادة ادخار سنة', en: '12-month certificate',
+   note: 'سنة كاملة وفايدة مع الاستحقاق — أرخص تمويل طويل للبنك'},
+  {key: 'cert36m', months: 36, mode: 'fixed',    pay: 'monthly',  minP: 100000, spread: 0.055,
+   ar: 'شهادة ادخار ٣ سنين', en: '3-year certificate',
+   note: 'أعلى فايدة ثابتة، وبتتدفع شهرياً — بس فلوسك محبوسة ٣ سنين'},
+  {key: 'certVar', months: 18, mode: 'variable', pay: 'monthly',  minP: 50000,  spread: 0.045,
+   ar: 'شهادة متغيرة ١٨ شهر', en: '18-month variable certificate',
+   note: 'فايدتها بتتحرك مع سعر السوق كل شهر — مكسب وخسارة الطرفين'}
 ];
 var LOAN_PRODUCTS = [
   {key: 'personal', ar: 'قرض شخصي', en: 'Personal loan', spread: 0.02, term: 24},
@@ -3288,7 +3410,7 @@ function branchFlow(G, b, rng){
     (typeof rivalPressure === 'function' ? rivalPressure(G, 'deposit') : 1) / 1000) * 1000);
   var loanBase = MONEY.fromPounds(Math.round(9000000 * demand * loanPull(pr.loan, G) *
     (typeof rivalPressure === 'function' ? rivalPressure(G, 'loan') : 1) / 1000) * 1000);
-  var made = {deposits: 0, loans: 0, depAmount: 0, loanAmount: 0};
+  var made = {deposits: 0, loans: 0, depAmount: 0, loanAmount: 0, certs: 0, certAmount: 0};
 
   /* 1. ودائع: عميل جديد بيدخل فلوسه */
   if(depBase > 0){
@@ -3299,18 +3421,27 @@ function branchFlow(G, b, rng){
     if(amount > 0){
       post(G.journal, 'وديعة جديدة ' + cust.ar, [
         {a: 'cash', d: amount}, {a: 'deposits', c: amount}
-      ], {at: G.clock.simMinute, branch: b.id});
+      ], {at: G.clock.simMinute, branch: b.id, prod: dp.key});
       /* عمولة فتح حساب: أول إيراد للفرع، من أول يوم */
       var dfee = Math.max(1000, Math.round(amount * 0.002));
       post(G.journal, 'عمولة حساب ' + cust.ar, [
         {a: 'cash', d: dfee}, {a: 'feeIncome', c: dfee}
-      ], {at: G.clock.simMinute, branch: b.id});
+      ], {at: G.clock.simMinute, branch: b.id, prod: dp.key});
       bumpStaff(G, dealOwner(G, b, 'deposit'), 'deals', 1);
       G.deposits.push({id: 'd' + (++G.seq.dep), customer: cust.ar, customerEn: cust.en,
-        product: dp.key, term: dp.term, principal: amount, branch: b.id, rate: rate,
+        product: dp.key, term: (dp.months || 0) * TIME.DAYS_PER_MONTH, principal: amount, branch: b.id, rate: rate,
         openedAt: G.clock.simMinute, lastAccrual: G.clock.simMinute});
       made.deposits++; made.depAmount += amount;
     }
+  }
+  /* 1b. شهادات ادخار: عميل بيدخل مبلغ كبير لفترة محددة */
+  if(depBase > 0 && rng.next() < 0.30){
+    var cp = CERTIFICATES[rng.int(0, CERTIFICATES.length - 1)];
+    var cmin = MONEY.fromPounds(cp.minP);
+    var camt = Math.max(cmin, MONEY.fromPounds(Math.round(depBase * 0.4 / 100 / 1000) * 1000));
+    var cprice = sellCert(G, b, camt, cp.key,
+      CUSTOMERS[rng.int(0, CUSTOMERS.length - 1)], pr);
+    if(cprice){ made.certs = (made.certs || 0) + 1; made.certAmount = (made.certAmount || 0) + camt; }
   }
   /* 2. قروض: طلب جديد، والائتمان بيوافق على قد كفاءته وسيولة البنك */
   if(loanBase > 0){
@@ -3342,12 +3473,12 @@ function branchFlow(G, b, rng){
         var term = lp.term;
         post(G.journal, 'قرض جديد ' + lc.ar, [
           {a: 'loans', d: lamt}, {a: 'cash', c: lamt}
-        ], {at: G.clock.simMinute, branch: b.id});
+        ], {at: G.clock.simMinute, branch: b.id, prod: lp.key});
         /* عمولة ترتيب القرض: ١٪ بتتدفع كاش يوم الموافقة */
         var lfee = Math.max(1000, Math.round(lamt * 0.01));
         post(G.journal, 'عمولة ترتيب قرض ' + lc.ar, [
           {a: 'cash', d: lfee}, {a: 'feeIncome', c: lfee}
-        ], {at: G.clock.simMinute, branch: b.id});
+        ], {at: G.clock.simMinute, branch: b.id, prod: lp.key});
         bumpStaff(G, dealOwner(G, b, 'loan'), 'deals', 1);
         G.loans.push({id: 'l' + (++G.seq.loan), customer: lc.ar, customerEn: lc.en,
           product: lp.key, principal: lamt, left: lamt, branch: b.id, rate: lrate,
@@ -3362,12 +3493,14 @@ function branchFlow(G, b, rng){
 /* كل الفروع، مرة في اليوم */
 function dayFlow(G){
   var rng = newRng((G.seed * 31 + G.clock.simMinute + 977) >>> 0);
-  var out = {deposits: 0, loans: 0, depAmount: 0, loanAmount: 0};
+  var out = {deposits: 0, loans: 0, depAmount: 0, loanAmount: 0, certs: 0, certAmount: 0, cards: 0};
   G.branches.forEach(function(b){
     var r = branchFlow(G, b, rng);
     out.deposits += r.deposits; out.loans += r.loans;
     out.depAmount += r.depAmount; out.loanAmount += r.loanAmount;
+    out.certs += (r.certs || 0); out.certAmount += (r.certAmount || 0);
   });
+  if(STAGE >= 2 && typeof cardsFlow === 'function') out.cards = cardsFlow(G, rng);
   return out;
 }
 /* تاريخ البنك قبل ما تمسكه: نفس محرك الزباين، مش دفتر مزروع */
@@ -3380,6 +3513,9 @@ function simulateHistory(G, months){
     dayFlow(G);
     accrueAll(G);
     collectAll(G);
+    /* المخصص بيتكوّن مع الكتاب: بنك بيفتح بكتاب فيه قروض متعثرة وبدون مخصص
+       كان بيدخل اليوم الأول بخسارة مخصص ضخمة مرة واحدة */
+    provisioning(G);
   }
   G.clock.simMinute = saved;
   G.branches.forEach(function(b){ b.openedAt = 0; });
@@ -3439,6 +3575,7 @@ function matureDeposits(G){
   var at = G.clock.simMinute;
   var keep = [];
   G.deposits.forEach(function(d){
+    if(d.kind === 'cert'){ keep.push(d); return; }   /* الشهادات ليها مسارها هي */
     var days = (at - (d.openedAt || 0)) / TIME.MINUTES_PER_DAY;
     var term = d.term || 0;
     var out = false;
@@ -3459,8 +3596,10 @@ function matureDeposits(G){
 function accrueAll(G){
   var at = G.clock.simMinute;
   matureDeposits(G);
+  accrueCerts(G);
   accrueLoans(G);
   G.deposits.forEach(function(d){
+    if(d.kind === 'cert') return;   /* الشهادات بتستحق في مسارها — ما تتعدّش مرتين */
     if(d.lastAccrual != null && at - d.lastAccrual < TIME.MINUTES_PER_DAY) return;
     /* فايدة شهرية بتستحق كل يوم بمقدار ١/٣٠ منها — معدل سنوي ÷ ١٢ ÷ ٣٠ */
     var due = Math.round(d.principal * (d.rate / 12 / TIME.DAYS_PER_MONTH));
@@ -3468,7 +3607,7 @@ function accrueAll(G){
     if(due <= 0) return;
     post(G.journal, 'فايدة وديعة ' + d.customer, [
       {a: 'intExpense', d: due}, {a: 'deposits', c: due}
-    ], {at: at, branch: d.branch});
+    ], {at: at, branch: d.branch, prod: d.product || null});
     d.principal += due;
   });
 }
@@ -3484,7 +3623,7 @@ function accrueLoans(G){
     if(due <= 0) return;
     post(G.journal, 'استحقاق فايدة قرض ' + l.customer, [
       {a: 'loans', d: due}, {a: 'intIncome', c: due}
-    ], {at: at, branch: l.branch});
+    ], {at: at, branch: l.branch, prod: l.product || null});
     l.accrued = (l.accrued || 0) + due;
   });
 }
@@ -3507,7 +3646,7 @@ function collectAll(G){
     l.accrued = Math.max(0, (l.accrued || 0) - clear);
     post(G.journal, 'قسط ' + l.customer, [
       {a: 'cash', d: inst}, {a: 'loans', c: principal + clear}, {a: 'intIncome', c: interest - clear}
-    ], {at: at, branch: l.branch});
+    ], {at: at, branch: l.branch, prod: l.product || null});
     l.left -= principal;
     l.paid++;
     l.nextAt = at + TIME.MINUTES_PER_DAY;
@@ -3516,7 +3655,7 @@ function collectAll(G){
       if((l.accrued || 0) > 0){
         post(G.journal, 'شطب فايدة غير محصلة ' + l.customer, [
           {a: 'intIncome', d: l.accrued}, {a: 'loans', c: l.accrued}
-        ], {at: at, branch: l.branch});
+        ], {at: at, branch: l.branch, prod: l.product || null});
         l.accrued = 0;
       }
       l.closedAt = at;
@@ -3526,6 +3665,750 @@ function collectAll(G){
 /* كام واحد عليه قسط متأخر: بند حقيقي للصندوق */
 function overdueLoans(G){
   return G.loans.filter(function(l){ return l.left > 0 && l.nextAt < G.clock.simMinute - TIME.MINUTES_PER_DAY; });
+}
+
+/* ================= الشهادات ================= */
+function certOf(key){
+  for(var i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key) return CERTIFICATES[i];
+  return null;
+}
+function certsOf(G){
+  return (G.deposits || []).filter(function(d){ return d.kind === 'cert' && d.principal > 0; });
+}
+/* بيع شهادة: فلوس بتدخل الخزنة، والتزام عليك بمدة وفايدة */
+function sellCert(G, b, amount, key, cust, pr){
+  var cp = certOf(key);
+  if(!cp) return 0;
+  var amt = Math.max(MONEY.fromPounds(cp.minP), Math.round(amount));
+  var rate = Math.max(0, productRate((pr || G.pricing || newPricing()).deposit, cp.spread));
+  post(G.journal, 'بيع ' + cp.ar + ' — ' + cust.ar, [
+    {a: 'cash', d: amt}, {a: 'deposits', c: amt}
+  ], {at: G.clock.simMinute, branch: b.id, prod: cp.key});
+  G.deposits.push({id: 'd' + (++G.seq.dep), customer: cust.ar, customerEn: cust.en,
+    product: cp.key, kind: 'cert', months: cp.months, mode: cp.mode, pay: cp.pay,
+    term: cp.months * TIME.DAYS_PER_MONTH, principal: amt, branch: b.id, rate: rate,
+    openedAt: G.clock.simMinute, lastAccrual: G.clock.simMinute, accrued: 0,
+    pricedMonth: 0});
+  bumpStaff(G, dealOwner(G, b, 'deposit'), 'deals', 1);
+  return rate;
+}
+/* الاستحقاق اليومي: فايدة الشهر ÷ ٣٠، على حساب مستقل — مش على الأصل */
+function accrueCerts(G){
+  var at = G.clock.simMinute;
+  var pr = G.pricing || newPricing();
+  (G.deposits || []).forEach(function(d){
+    if(d.kind !== 'cert' || d.principal <= 0) return;
+    var cp = certOf(d.product);
+    /* المتغيرة: بتتسعّر من جديد كل شهر على سعر البنك الحالي */
+    if(d.mode === 'variable'){
+      var m = Math.floor((at - (d.openedAt || 0)) / (TIME.DAYS_PER_MONTH * TIME.MINUTES_PER_DAY));
+      if(d.pricedMonth !== m){
+        d.pricedMonth = m;
+        d.rate = Math.max(0, productRate(pr.deposit, (cp ? cp.spread : 0.05)));
+      }
+    }
+    if(d.lastAccrual != null && at - d.lastAccrual < TIME.MINUTES_PER_DAY) return;
+    d.lastAccrual = at;
+    var due = Math.round(d.principal * (d.rate / 12 / TIME.DAYS_PER_MONTH));
+    if(due <= 0) return;
+    post(G.journal, 'استحقاق شهادة ' + d.customer, [
+      {a: 'intExpense', d: due}, {a: 'certAccrued', c: due}
+    ], {at: at, branch: d.branch, prod: d.product});
+    d.accrued = (d.accrued || 0) + due;
+  });
+  matureCerts(G);
+}
+/* الشهادات اللي فايدتها بتتدفع كل شهر: المستحق بيتدفع كاش، مش مصروف تاني */
+function certsMonth(G){
+  var at = G.clock.simMinute;
+  (G.deposits || []).forEach(function(d){
+    if(d.kind !== 'cert' || d.pay !== 'monthly') return;
+    var amt = Math.max(0, d.accrued || 0);
+    if(amt <= 0) return;
+    post(G.journal, 'دفع فايدة شهادة ' + d.customer, [
+      {a: 'certAccrued', d: amt}, {a: 'cash', c: amt}
+    ], {at: at, branch: d.branch, prod: d.product});
+    d.accrued = 0;
+  });
+}
+/* الاستحقاق: الأصل + الفايدة المستحقة، والكاش بيتجاب من الاحتياطي لو لازم */
+function matureCerts(G){
+  var at = G.clock.simMinute;
+  var keep = [];
+  (G.deposits || []).forEach(function(d){
+    if(d.kind !== 'cert' || d.principal <= 0){ keep.push(d); return; }
+    var days = (at - (d.openedAt || 0)) / TIME.MINUTES_PER_DAY;
+    if(days < (d.term || 0)){ keep.push(d); return; }
+    var accrued = Math.max(0, d.accrued || 0);
+    var total = d.principal + accrued;
+    if(bal(G.journal, 'cash') < total){
+      var need = total - bal(G.journal, 'cash');
+      var take = Math.min(need, Math.max(0, bal(G.journal, 'reserves')));
+      if(take > 0){
+        post(G.journal, 'تحويل من الاحتياطي للاستحقاق', [
+          {a: 'cash', d: take}, {a: 'reserves', c: take}
+        ], {at: at});
+      }
+      if(bal(G.journal, 'cash') < total){ keep.push(d); return; }   /* لسه مش كفاية: تستنى بكرة */
+    }
+    var lines = [{a: 'deposits', d: d.principal}, {a: 'cash', c: total}];
+    if(accrued > 0) lines.push({a: 'certAccrued', d: accrued});
+    post(G.journal, 'استحقاق شهادة ' + d.customer, lines, {at: at, branch: d.branch, prod: d.product});
+    d.principal = 0;
+    d.accrued = 0;
+    d.closedAt = at;
+  });
+  G.deposits = keep;
+}
+
+/* ================= دفتر المنتجات =================
+   كل منتج بيتحاسب لوحده من القيود اللي عليها علامته — من الدفتر مش من تقدير.
+   وفوق الدفتر: فايدة تمويل داخلية (FTP). منتج الودائع بياخد نصيبه من هامش
+   الفلوس اللي بيوفرها، ومنتج القروض بيتحمّل تمنها. الاتنين بيساووا صفر
+   بالظبط، فاللي بيوصل قائمة الدخل هو الدفتر بس — والتوزيع الداخلي بيوضّح
+   مين كسبان ومين خسران جوه البنك. */
+
+var FTP_RATE = 0.13;      /* سعر التمويل الداخلي الأساسي (فلوس تحت الطلب) */
+/* منحنى التمويل: الفلوس الطويلة أغلى. الوديعة اللي بتقعد سنة بتخفف مخاطر
+   السيولة، فقيمتها للبنك أعلى من اللي ممكن تسحب بكرة. */
+function ftpRateFor(months, kind){
+  var m = Math.max(0, months || 0);
+  if(kind === 'program') return 0.12;
+  if(m <= 0) return 0.12;
+  if(m <= 6) return 0.135;
+  if(m <= 12) return 0.145;
+  if(m <= 24) return 0.165;
+  return 0.175;
+}
+/* مدة المنتج بالشهور — من السجل نفسه، مش من جدول */
+function productTermMonths(key){
+  var k = productKind(key), i;
+  if(k === 'deposit'){ for(i = 0; i < DEPOSIT_PRODUCTS.length; i++) if(DEPOSIT_PRODUCTS[i].key === key) return DEPOSIT_PRODUCTS[i].months || 0; }
+  if(k === 'cert'){ for(i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key) return CERTIFICATES[i].months || 0; }
+  if(k === 'loan'){ for(i = 0; i < LOAN_PRODUCTS.length; i++) if(LOAN_PRODUCTS[i].key === key) return LOAN_PRODUCTS[i].term || 0; }
+  if(k === 'credit') return 0;          /* بطاقة ائتمان: تمويل متجدد تحت الطلب */
+  return 0;
+}
+
+function productKind(key){
+  var i;
+  for(i = 0; i < DEPOSIT_PRODUCTS.length; i++) if(DEPOSIT_PRODUCTS[i].key === key) return 'deposit';
+  for(i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key) return 'cert';
+  for(i = 0; i < LOAN_PRODUCTS.length; i++) if(LOAN_PRODUCTS[i].key === key) return 'loan';
+  if(typeof CARD_PRODUCTS !== 'undefined'){
+    for(i = 0; i < CARD_PRODUCTS.length; i++) if(CARD_PRODUCTS[i].key === key) return CARD_PRODUCTS[i].kind;
+  }
+  if(typeof PROGRAMS !== 'undefined'){
+    for(i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key) return 'program';
+  }
+  return 'other';
+}
+function prodInfo(key){
+  var i, p;
+  for(i = 0; i < DEPOSIT_PRODUCTS.length; i++) if(DEPOSIT_PRODUCTS[i].key === key){ p = DEPOSIT_PRODUCTS[i];
+    return {key: key, kind: 'deposit', ar: p.ar, en: p.en, note: ''}; }
+  for(i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key){ p = CERTIFICATES[i];
+    return {key: key, kind: 'cert', ar: p.ar, en: p.en, note: p.note}; }
+  for(i = 0; i < LOAN_PRODUCTS.length; i++) if(LOAN_PRODUCTS[i].key === key){ p = LOAN_PRODUCTS[i];
+    return {key: key, kind: 'loan', ar: p.ar, en: p.en, note: ''}; }
+  if(typeof CARD_PRODUCTS !== 'undefined'){
+    for(i = 0; i < CARD_PRODUCTS.length; i++) if(CARD_PRODUCTS[i].key === key){ p = CARD_PRODUCTS[i];
+      return {key: key, kind: p.kind, ar: p.ar, en: p.en, note: p.note}; }
+  }
+  if(typeof PROGRAMS !== 'undefined'){
+    for(i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key){ p = PROGRAMS[i];
+      return {key: key, kind: 'program', ar: p.ar, en: p.en, note: p.note}; }
+  }
+  return {key: key, kind: 'other', ar: key, en: key, note: ''};
+}
+function productUnits(G, key){
+  var k = productKind(key), n = 0;
+  if(k === 'deposit') n = (G.deposits || []).filter(function(d){ return d.product === key && d.kind !== 'cert' && d.principal > 0; }).length;
+  else if(k === 'cert') n = certsOf(G).filter(function(d){ return d.product === key; }).length;
+  else if(k === 'loan') n = (G.loans || []).filter(function(l){ return l.product === key && l.left > 0; }).length;
+  else if(k === 'purchase' || k === 'credit') n = cardsOf(G).filter(function(c){ return c.product === key; }).length;
+  else if(k === 'program') n = (ensurePrograms(G)[key] || {}).units || 0;
+  return n;
+}
+function productVolume(G, key){
+  var k = productKind(key), v = 0;
+  if(k === 'deposit' || k === 'cert') v = (G.deposits || []).reduce(function(t, d){
+    return t + (d.product === key && (k === 'cert' ? d.kind === 'cert' : d.kind !== 'cert') ? Math.max(0, d.principal) : 0); }, 0);
+  else if(k === 'loan') v = (G.loans || []).reduce(function(t, l){ return t + (l.product === key ? Math.max(0, l.left) : 0); }, 0);
+  else if(k === 'credit') v = cardsOf(G).reduce(function(t, c){ return t + (c.product === key ? Math.max(0, c.balance) : 0); }, 0);
+  else if(k === 'purchase') v = cardsOf(G).reduce(function(t, c){ return t + (c.product === key ? cardFloatOf(G, c) : 0); }, 0);
+  else if(k === 'program'){
+    var st = ensurePrograms(G)[key];
+    (G.deposits || []).forEach(function(d){ if(d.id === st.floatDep) v += Math.max(0, d.principal); });
+  }
+  return v;
+}
+/* توزيع مبلغ صحيح على أوزان من غير ما يضيع قرش */
+function splitInts(total, weights){
+  var keys = Object.keys(weights), sum = 0, out = {}, left = total;
+  keys.forEach(function(k){ sum += weights[k]; });
+  if(sum <= 0 || total === 0) return out;
+  keys.forEach(function(k, i){
+    var v = (i === keys.length - 1) ? left : Math.round(total * weights[k] / sum);
+    out[k] = v; left -= v;
+  });
+  return out;
+}
+/* الدفتر: كل قيد وعليه علامة منتج */
+function prodLedger(G, from, to){
+  var rows = {}, order = [];
+  function row(k){
+    if(!rows[k]){ rows[k] = {key: k, income: 0, expense: 0, ftp: 0, lines: {}}; order.push(k); }
+    return rows[k];
+  }
+  (G.journal.entries || []).forEach(function(e){
+    if(!e.prod || e.at < from || e.at > to) return;
+    var r = row(e.prod);
+    e.lines.forEach(function(l){
+      var A = ACCOUNTS[l.a];
+      if(!A) return;
+      if(A.type === 'I'){ var v = (l.c || 0) - (l.d || 0); r.income += v; r.lines[l.a] = (r.lines[l.a] || 0) + v; }
+      else if(A.type === 'X'){ var w = (l.d || 0) - (l.c || 0); r.expense += w; r.lines[l.a] = (r.lines[l.a] || 0) + w; }
+    });
+  });
+  return {rows: rows, order: order};
+}
+function prodPL(G, from, to){
+  var led = prodLedger(G, from, to);
+  var rows = led.rows, order = led.order;
+  function row(k){
+    if(!rows[k]){ rows[k] = {key: k, income: 0, expense: 0, ftp: 0, lines: {}}; order.push(k); }
+    return rows[k];
+  }
+  /* ===== فايدة التمويل الداخلية (FTP) =====
+     كل منتج بيتسعّر على منحنى التمويل: الوديعة بتاخد قيمتها، والقرض
+     بيتحمّل تمنها. الفرق بين الاتنين هو مركز التمويل بتاع البنك (ودائع
+     أكتر من قروض = مركز موجب)، وبيتحسب في بنود البنك مش على منتج. */
+  var days = Math.max(1, (to - from) / TIME.MINUTES_PER_DAY);
+  var months = days / TIME.DAYS_PER_MONTH;
+  (G.deposits || []).forEach(function(d){
+    if(!(d.principal > 0)) return;
+    var k = d.product || 'savings';
+    var kind = d.kind === 'cert' ? 'cert' : productKind(k);
+    var rate = ftpRateFor(d.kind === 'cert' ? (d.months || 0) : productTermMonths(k), kind === 'program' ? 'program' : 'deposit');
+    row(k).ftp += Math.round(d.principal * rate * months / 12);
+  });
+  (G.loans || []).forEach(function(l){
+    if(l.left <= 0) return;
+    var k = l.product || 'personal';
+    row(k).ftp -= Math.round(l.left * ftpRateFor(productTermMonths(k), 'loan') * months / 12);
+  });
+  (G.cards || []).forEach(function(c){
+    if(!(c.balance > 0)) return;
+    row(c.product).ftp -= Math.round(c.balance * ftpRateFor(0, 'credit') * months / 12);
+  });
+  var list = order.map(function(k){
+    var r = rows[k], info = prodInfo(k);
+    return {key: k, kind: info.kind, ar: info.ar, en: info.en, note: info.note,
+      income: r.income, expense: r.expense, ftp: r.ftp,
+      net: r.income - r.expense + r.ftp, ext: r.income - r.expense,
+      units: productUnits(G, k), volume: productVolume(G, k), lines: r.lines};
+  });
+  list.sort(function(a, b){ return b.net - a.net; });
+  return list;
+}
+/* البنود اللي مش على منتج: إيجار، مرتبات، غرامات، مخصص عام، خزينة... */
+function bankLevelPL(G, from, to){
+  var inc = {}, exp = {};
+  (G.journal.entries || []).forEach(function(e){
+    if(e.prod || e.at < from || e.at > to) return;
+    e.lines.forEach(function(l){
+      var A = ACCOUNTS[l.a];
+      if(!A) return;
+      if(A.type === 'I') inc[l.a] = (inc[l.a] || 0) + (l.c || 0) - (l.d || 0);
+      else if(A.type === 'X') exp[l.a] = (exp[l.a] || 0) + (l.d || 0) - (l.c || 0);
+    });
+  });
+  var rows = [];
+  Object.keys(inc).forEach(function(k){ if(inc[k]) rows.push({k: k, ar: ACCOUNTS[k].ar, en: ACCOUNTS[k].en, amount: inc[k]}); });
+  Object.keys(exp).forEach(function(k){ if(exp[k]) rows.push({k: k, ar: ACCOUNTS[k].ar, en: ACCOUNTS[k].en, amount: -exp[k]}); });
+  rows.sort(function(a, b){ return Math.abs(b.amount) - Math.abs(a.amount); });
+  var total = rows.reduce(function(t, r){ return t + r.amount; }, 0);
+  return {rows: rows, total: total};
+}
+
+/* ==== js/cards.js ==== */
+'use strict';
+/* ================= الكروت =================
+   الكارت منتج له فلوس: رسوم إصدار وسنوية بتتحصل، وعمولة تاجر على كل مشترى،
+   ومصروف تشغيل واحتيال. وبطاقة الائتمان بتحمل رصيد مستحق بياخد فايدة وبيتعثر
+   زي أي قرض — والمخصص بتاعها بيتكتب على المنتج نفسه، مش في المخصص العام.
+   كل قيد هنا وعليه علامة المنتج (prod)، فالمنتج بيتحاسب لوحده من الدفتر. */
+
+var CARD_PRODUCTS = [
+  /* ===== كروت مشتريات: فلوس العميل بتفضل في حسابه، ومكسبنا الرسوم والعمولة ===== */
+  {key: 'pcardClassic', kind: 'purchase', ar: 'كارت مشتريات كلاسيك', en: 'Classic purchase card',
+   issueP: 50, annualP: 120, costP: 120, interchange: 0.008, spendShare: 0.30, fraud: 0.0005, serviceP: 4,
+   floatCapP: 250000, note: 'إصدار ٥٠ ج ورسوم ١٢٠ في السنة، عمولة تاجر ٠.٨٪ — أكتر كارت منتشر'},
+  {key: 'pcardGold', kind: 'purchase', ar: 'كارت مشتريات جولد', en: 'Gold purchase card',
+   issueP: 250, annualP: 450, costP: 400, interchange: 0.012, spendShare: 0.45, fraud: 0.0006, serviceP: 8,
+   floatCapP: 750000, note: 'رسوم أعلى وعمولة ١.٢٪ وصرف أكبر — للي بيصرف كتير'},
+  {key: 'pcardOnline', kind: 'purchase', ar: 'كارت مشتريات أونلاين', en: 'Online purchase card',
+   issueP: 0, annualP: 0, costP: 60, interchange: 0.019, spendShare: 0.25, fraud: 0.0025, serviceP: 3,
+   floatCapP: 150000, note: 'بلا أي رسوم، عمولة ١.٩٪ — بس الاحتيال أعلى ٥ مرات'},
+
+  /* ===== بطاقات ائتمان: الرصيد المستحق أصل، والفايدة دخل، والتعثر خسارة ===== */
+  {key: 'ccClassic', kind: 'credit', ar: 'بطاقة ائتمان كلاسيك', en: 'Classic credit card',
+   issueP: 300, annualP: 600, costP: 150, limitP: 150000, rate: 0.29, minPay: 0.05, spendRate: 0.02,
+   missChance: 0.05, serviceP: 10, note: 'سقف ١٥٠ ألف وفايدة ٢٩٪ — العميل العادي'},
+  {key: 'ccGold', kind: 'credit', ar: 'بطاقة ائتمان جولد', en: 'Gold credit card',
+   issueP: 600, annualP: 1500, costP: 450, limitP: 500000, rate: 0.26, minPay: 0.05, spendRate: 0.02,
+   missChance: 0.03, serviceP: 18, note: 'سقف ٥٠٠ ألف وفايدة ٢٦٪ — عميل أنضف وأغنى'},
+  {key: 'ccInstall', kind: 'credit', ar: 'بطاقة تقسيط', en: 'Instalment card',
+   issueP: 0, annualP: 900, costP: 100, limitP: 250000, rate: 0.34, minPay: 0.08, spendRate: 0.03,
+   missChance: 0.07, serviceP: 12, note: 'بلا إصدار، فايدة ٣٤٪ وسداد أسرع — وتعثر أكتر'}
+];
+
+var CARD_MONTH = 30;                       /* شهر اللعبة = ٣٠ يوم */
+var CARD_ISSUE_CHANCE = 0.45;              /* احتمال إصدار كارت في الفرع في اليوم */
+var CARD_CAP_PER_BRANCH = 26;              /* سقف الكروت للفرع الواحد */
+var CARD_NPL_AFTER = 2;                    /* شهرين متأخرين = متعثر */
+var CARD_WRITE_OFF_AFTER = 4;              /* ٤ شهور = شطب */
+var CARD_PROVISION = 0.50;
+
+function cardProduct(key){
+  for(var i = 0; i < CARD_PRODUCTS.length; i++) if(CARD_PRODUCTS[i].key === key) return CARD_PRODUCTS[i];
+  return null;
+}
+function cardsOf(G){ return (G && G.cards) || []; }
+function cardsAtBranch(G, branchId){
+  return cardsOf(G).filter(function(c){ return c.branch === branchId; }).length;
+}
+/* الفلوت: الفلوس اللي بتفضل في حساب العميل بسبب الكارت */
+function cardFloatOf(G, c){
+  var dep = null;
+  (G.deposits || []).forEach(function(d){ if(d.id === c.depId) dep = d; });
+  if(!dep) return 0;
+  var p = cardProduct(c.product);
+  var cap = p && p.floatCapP ? MONEY.fromPounds(p.floatCapP) : MONEY.fromPounds(250000);
+  return Math.min(Math.round(dep.principal * 0.6), cap);
+}
+/* إصدار كارت: العميل بيدفع رسوم الإصدار، وبنجهّز له حساب لو مش عنده */
+function issueCard(G, b, rng){
+  var p = CARD_PRODUCTS[rng.int(0, CARD_PRODUCTS.length - 1)];
+  var cust = CUSTOMERS[rng.int(0, CUSTOMERS.length - 1)];
+  /* حساب مرتبط: حساب العميل لو موجود، وإلا حساب جاري جديد بفلوسه */
+  var dep = null;
+  (G.deposits || []).forEach(function(d){
+    if(!dep && d.customer === cust.ar && d.branch === b.id) dep = d;
+  });
+  if(!dep){
+    var opening = MONEY.fromPounds(Math.round((30000 + rng.next() * 170000) / 1000) * 1000);
+    post(G.journal, 'حساب كارت ' + cust.ar, [
+      {a: 'cash', d: opening}, {a: 'deposits', c: opening}
+    ], {at: G.clock.simMinute, branch: b.id, prod: 'current'});
+    dep = {id: 'd' + (++G.seq.dep), customer: cust.ar, customerEn: cust.en,
+      product: 'current', term: 0, principal: opening, branch: b.id,
+      rate: Math.max(0, productRate((G.pricing || newPricing()).deposit, -0.11)),
+      openedAt: G.clock.simMinute, lastAccrual: G.clock.simMinute};
+    G.deposits.push(dep);
+  }
+  var card = {id: 'k' + (++G.seq.card), customer: cust.ar, customerEn: cust.en,
+    product: p.key, branch: b.id, openedAt: G.clock.simMinute, depId: dep.id,
+    limit: p.limitP ? MONEY.fromPounds(p.limitP) : 0,
+    balance: 0, misses: 0, status: 'open', chargedAt: 0};
+  if(p.kind === 'credit') card.balance = MONEY.pct(card.limit, 0.40);   /* بيبدأ بسحب جزء من السقف */
+  /* رسوم الإصدار: إيراد من أول يوم، وبتتدفع كاش */
+  var fee = MONEY.fromPounds(p.issueP);
+  if(fee > 0){
+    post(G.journal, 'رسوم إصدار كارت ' + cust.ar, [
+      {a: 'cash', d: fee}, {a: 'feeIncome', c: fee}
+    ], {at: G.clock.simMinute, branch: b.id, prod: p.key});
+    card.chargedAt = G.clock.simMinute;
+  }
+  /* تكلفة إنتاج الكارت: بلاستيك وشحن وملف — على المنتج نفسه */
+  var cost = MONEY.fromPounds(p.costP || 0);
+  if(cost > 0){
+    post(G.journal, 'تكلفة إصدار كارت ' + cust.ar, [
+      {a: 'opex', d: cost}, {a: 'cash', c: cost}
+    ], {at: G.clock.simMinute, branch: b.id, prod: p.key});
+  }
+  G.cards.push(card);
+  bumpStaff(G, dealOwner(G, b, 'deposit'), 'deals', 1);
+  return card;
+}
+/* يوم شغل: كل فرع بيصدر كروت على قد سمعته وسقفه */
+function cardsFlow(G, rng){
+  var made = 0;
+  (G.branches || []).forEach(function(b){
+    if(cardsAtBranch(G, b.id) >= CARD_CAP_PER_BRANCH) return;
+    var rep = Math.max(0.4, Math.min(1.5, (G.reputation == null ? 60 : G.reputation) / 60));
+    if(rng.next() < CARD_ISSUE_CHANCE * rep) made += issueCard(G, b, rng) ? 1 : 0;
+  });
+  return made;
+}
+/* ===== الشهر: كل كارت بيدفع تكلفته ويجيب دخله ===== */
+function cardsMonth(G){
+  var at = G.clock.simMinute;
+  var out = {fees: 0, interest: 0, cost: 0, losses: 0};
+  var rng = newRng((G.seed * 53 + Math.floor(at / TIME.MINUTES_PER_DAY) + 4241) >>> 0);
+  (G.cards || []).forEach(function(c){
+    var p = cardProduct(c.product);
+    if(!p) return;
+    var months = Math.floor((at - (c.openedAt || 0)) / (CARD_MONTH * TIME.MINUTES_PER_DAY));
+    /* 1. الرسوم السنوية: مرة كل ١٢ شهر من الإصدار */
+    if(months > 0 && months % 12 === 0 && c.lastAnnual !== months){
+      c.lastAnnual = months;
+      var annual = MONEY.fromPounds(p.annualP);
+      if(annual > 0){
+        post(G.journal, 'رسوم سنوية كارت ' + c.customer, [
+          {a: 'cash', d: annual}, {a: 'feeIncome', c: annual}
+        ], {at: at, branch: c.branch, prod: p.key});
+        out.fees += annual;
+      }
+    }
+    /* 2. مصروف التشغيل: لكل كارت، كل شهر */
+    var service = MONEY.fromPounds(p.serviceP);
+    if(service > 0){
+      post(G.journal, 'تشغيل كارت ' + c.customer, [
+        {a: 'opex', d: service}, {a: 'cash', c: service}
+      ], {at: at, branch: c.branch, prod: p.key});
+      out.cost += service;
+    }
+    var float = cardFloatOf(G, c);
+
+    if(p.kind === 'purchase'){
+      /* عمولة التاجر على اللي اتصرف، والاحتيال بيتحمل على المنتج */
+      var spend = MONEY.pct(float, p.spendShare);
+      if(spend > 0){
+        var inter = MONEY.pct(spend, p.interchange);
+        if(inter > 0){
+          post(G.journal, 'عمولة مشتريات كارت ' + c.customer, [
+            {a: 'cash', d: inter}, {a: 'feeIncome', c: inter}
+          ], {at: at, branch: c.branch, prod: p.key});
+          out.fees += inter;
+        }
+        var fraud = MONEY.pct(spend, p.fraud);
+        if(fraud > 0){
+          post(G.journal, 'احتيال كارت ' + c.customer, [
+            {a: 'opex', d: fraud}, {a: 'cash', c: fraud}
+          ], {at: at, branch: c.branch, prod: p.key});
+          out.losses += fraud;
+        }
+      }
+      return;
+    }
+
+    /* 3. بطاقة ائتمان: فايدة على الرصيد المستحق */
+    if(c.status === 'npl' || c.balance <= 0) return;
+    var due = MONEY.pct(c.balance, p.rate / 12);
+    if(due > 0){
+      post(G.journal, 'فايدة بطاقة ' + c.customer, [
+        {a: 'cardRecv', d: due}, {a: 'intIncome', c: due}
+      ], {at: at, branch: c.branch, prod: p.key});
+      c.balance += due;
+      out.interest += due;
+    }
+    /* 4. السداد: لو العميل اتأخر، التأخير بيتسجل — والتعثر بيفتح مخصص */
+    var miss = rng.next() < (p.missChance || 0.05);
+    if(miss){
+      c.misses = (c.misses || 0) + 1;
+      if(c.misses >= CARD_NPL_AFTER && c.status !== 'npl'){
+        c.status = 'npl';
+        c.nplAt = at;
+        var prov = MONEY.pct(c.balance, CARD_PROVISION);
+        if(prov > 0){
+          post(G.journal, 'مخصص بطاقة متعثرة ' + c.customer, [
+            {a: 'provision', d: prov}, {a: 'cardAllow', c: prov}
+          ], {at: at, branch: c.branch, prod: p.key});
+          out.losses += prov;
+        }
+        if(!G.history){
+          inboxAdd(G, 'cardNpl', {
+            card: c, customer: c.customer, customerEn: c.customerEn || c.customer,
+            amount: c.balance, product: p.ar, productEn: p.en, branch: c.branch,
+            by: requesterFor(G, 'credit'),
+            motive: G.lang === 'en'
+              ? 'Two statements in a row with the minimum unpaid, and the phone is off.'
+              : 'كشفين ورا بعض والحد الأدنى مش مدفوع، والتليفون مقفول.',
+            note: G.lang === 'en'
+              ? 'The card allowance already carries half of it.'
+              : 'مخصص البطاقة شايل نص الرصيد.'
+          }, 2 * TIME.MINUTES_PER_DAY);
+        }
+      }
+      return;
+    }
+    c.misses = 0;
+    var pay = Math.min(c.balance, Math.max(MONEY.pct(c.balance, p.minPay), MONEY.fromPounds(500)));
+    if(pay > 0){
+      post(G.journal, 'سداد بطاقة ' + c.customer, [
+        {a: 'cash', d: pay}, {a: 'cardRecv', c: pay}
+      ], {at: at, branch: c.branch, prod: p.key});
+      c.balance -= pay;
+    }
+    /* 5. مشتريات الشهر الجديدة: الرصيد بيدور حوالين نسبة من السقف */
+    var newSpend = MONEY.pct(c.limit, p.spendRate);
+    var room = Math.max(0, c.limit - c.balance);
+    newSpend = Math.min(newSpend, room);
+    if(newSpend > 0){
+      post(G.journal, 'مشتريات بطاقة ' + c.customer, [
+        {a: 'cardRecv', d: newSpend}, {a: 'cash', c: newSpend}
+      ], {at: at, branch: c.branch, prod: p.key});
+      c.balance += newSpend;
+    }
+  });
+  return out;
+}
+/* شطب بطاقة متعثرة: المخصص بتاعها بيمسحها، والباقي خسارة على المنتج */
+function writeOffCard(G, c){
+  var amt = Math.min(c.balance, Math.max(0, bal(G.journal, 'cardAllow')));
+  var rest = c.balance - amt;
+  var p = cardProduct(c.product);
+  if(amt > 0){
+    post(G.journal, 'شطب بطاقة ' + c.customer, [
+      {a: 'cardAllow', d: amt}, {a: 'cardRecv', c: amt}
+    ], {at: G.clock.simMinute, branch: c.branch, prod: p.key});
+  }
+  if(rest > 0){
+    post(G.journal, 'خسارة بطاقة ' + c.customer, [
+      {a: 'provision', d: rest}, {a: 'cardRecv', c: rest}
+    ], {at: G.clock.simMinute, branch: c.branch, prod: p.key});
+  }
+  c.balance = 0;
+  c.status = 'written-off';
+  c.closedAt = G.clock.simMinute;
+  return amt + rest;
+}
+/* البطاقات اللي عدّت حد الشطب */
+function cardsWriteOffDue(G){
+  var at = G.clock.simMinute;
+  var out = 0;
+  (G.cards || []).forEach(function(c){
+    if(c.status !== 'npl' || c.balance <= 0) return;
+    if((c.misses || 0) < CARD_WRITE_OFF_AFTER) return;
+    out += writeOffCard(G, c);
+  });
+  return out;
+}
+function cardBook(G){
+  var out = {count: 0, credit: 0, purchase: 0, float: 0, balance: 0, npl: 0};
+  (G.cards || []).forEach(function(c){
+    var p = cardProduct(c.product);
+    out.count++;
+    if(p && p.kind === 'credit'){ out.credit++; out.balance += Math.max(0, c.balance); }
+    else out.purchase++;
+    if(c.status === 'npl') out.npl++;
+    out.float += cardFloatOf(G, c);
+  });
+  return out;
+}
+
+/* ==== js/programs.js ==== */
+'use strict';
+/* ================= برامج ومحطات =================
+   أربع منتجات مش قروض ولا ودائع: كشوف مرتبات الشركات، ماكينات نقاط البيع،
+   بوابة دفع أونلاين، وشبكة ATM. كل واحدة بتكلّف كاش قبل ما تجيب جنيه:
+   تجهيز (أصل ثابت) + تشغيل شهري، وبتجيب رسوم + فلوت بيفضل عندنا.
+   كل قيد هنا وعليه علامة المنتج، فكل برنامج بيتحاسب لوحده من الدفتر. */
+
+var PROGRAM_LIFE_MONTHS = 36;      /* الأصل بيتستهلك على ٣ سنين */
+
+var PROGRAMS = [
+  {key: 'payroll', ar: 'كشوف مرتبات الشركات', en: 'Corporate payroll',
+   unitAr: 'شركة', unitEn: 'company',
+   capexP: 25000, startUnits: 6, capPerBranch: 14, growth: 0.08,
+   feeP: 3500, serviceP: 900,
+   floatP: 1200000, floatRate: 0.02,
+   note: 'الشركة بتحوّل مرتباتها عندك: رسوم قليلة، وفلوس مرتبات بتقعد في حساباتك'},
+  {key: 'pos', ar: 'ماكينات نقاط البيع', en: 'POS terminals',
+   unitAr: 'ماكينة', unitEn: 'terminal',
+   capexP: 6000, startUnits: 40, capPerBranch: 120, growth: 0.06,
+   feeP: 350, mdr: 0.012, turnoverP: 150000, serviceP: 120,
+   floatP: 250000, floatRate: 0.01,
+   note: 'ماكينة في كل محل: إيجار شهري + عمولة على المبيعات، وتحصيل التجار بيقعد عندك'},
+  {key: 'ecom', ar: 'بوابة دفع أونلاين', en: 'E-commerce gateway',
+   unitAr: 'تاجر', unitEn: 'merchant',
+   capexP: 15000, startUnits: 10, capPerBranch: 40, growth: 0.09,
+   feeP: 1200, mdr: 0.022, turnoverP: 120000, serviceP: 400, fraud: 0.0015,
+   floatP: 150000, floatRate: 0.01,
+   note: 'بوابة للمتاجر الأونلاين: عمولة ٢.٢٪، وتكامل واحتيال بيوكلوا من الربح'},
+  {key: 'atm', ar: 'شبكة ماكينات ATM', en: 'ATM network',
+   unitAr: 'ماكينة', unitEn: 'machine',
+   capexP: 45000, startUnits: 8, capPerBranch: 25, growth: 0.05,
+   feeP: 0, feePerWithdrawalP: 5, withdrawalsPerMonth: 1400, serviceP: 4500,
+   floatP: 180000, floatRate: 0.01,
+   note: 'ماكينة صراف: رسوم سحب بسيطة، وتعبئة كاش غالية — والفلوس اللي بتتسحب بتقعد عندك'}
+];
+
+function programDef(key){
+  for(var i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key) return PROGRAMS[i];
+  return null;
+}
+function ensurePrograms(G){
+  if(!G.programs || typeof G.programs !== 'object') G.programs = {};
+  PROGRAMS.forEach(function(p){
+    if(!G.programs[p.key]) G.programs[p.key] = {on: false, units: 0, capex: 0, book: 0, launchedAt: null, floatDep: null};
+  });
+  return G.programs;
+}
+function programOf(G, key){ return ensurePrograms(G)[key]; }
+function programCost(G, p, units){
+  return MONEY.fromPounds(p.capexP) * Math.max(0, Math.round(units));
+}
+/* تجهيز الوحدات: أصل ثابت بيدخل الميزانية، والكاش بيخرج */
+function programSpend(G, p, units, st){
+  var cost = programCost(G, p, units);
+  if(cost <= 0) return 0;
+  post(G.journal, 'تجهيز ' + (G.lang === 'en' ? p.en : p.ar), [
+    {a: 'fixed', d: cost}, {a: 'cash', c: cost}
+  ], {at: G.clock.simMinute, prod: p.key});
+  st.capex += cost; st.book += cost; st.units += units;
+  return cost;
+}
+/* بدء برنامج: بيدفع تجهيز أول دفعة، وما بيرجعش غير باللي بيجيبه */
+function launchProgram(G, key){
+  var p = programDef(key);
+  var st = programOf(G, key);
+  if(!p || st.on) return {ok: false, why: 'on'};
+  var cost = programCost(G, p, p.startUnits);
+  if(bal(G.journal, 'cash') < cost) return {ok: false, why: 'cash', need: cost};
+  programSpend(G, p, p.startUnits, st);
+  st.on = true;
+  st.launchedAt = G.clock.simMinute;
+  return {ok: true, cost: cost, units: st.units};
+}
+/* توسيع: كل وحدة جديدة بتتكلف تجهيز، والسقف بعدد الفروع */
+function expandProgram(G, key, units){
+  var p = programDef(key);
+  var st = programOf(G, key);
+  if(!p || !st.on) return {ok: false, why: 'off'};
+  var cap = p.capPerBranch * Math.max(1, (G.branches || []).length);
+  var add = Math.max(1, Math.min(Math.round(units || Math.ceil(st.units * p.growth)), cap - st.units));
+  if(add <= 0) return {ok: false, why: 'cap'};
+  var cost = programCost(G, p, add);
+  if(bal(G.journal, 'cash') < cost) return {ok: false, why: 'cash', need: cost};
+  programSpend(G, p, add, st);
+  return {ok: true, cost: cost, units: st.units, added: add};
+}
+function closeProgram(G, key){
+  var p = programDef(key);
+  var st = programOf(G, key);
+  if(!p || !st.on) return {ok: false, why: 'off'};
+  /* الأصل بيخرج بقيمته الدفترية، والفرق خسارة على المنتج */
+  var book = Math.max(0, st.book);
+  if(book > 0){
+    post(G.journal, 'إغلاق ' + (G.lang === 'en' ? p.en : p.ar), [
+      {a: 'assetLoss', d: book}, {a: 'fixed', c: book}
+    ], {at: G.clock.simMinute, prod: p.key});
+  }
+  st.on = false; st.units = 0; st.book = 0;
+  return {ok: true, lost: book};
+}
+/* الفلوت: حساب البرنامج بيتظبط على قد الوحدات — زيادة الفلوس بتيجي كاش */
+function programFloat(G, p, st){
+  var target = MONEY.fromPounds(p.floatP) * Math.max(0, st.units);
+  var dep = null;
+  (G.deposits || []).forEach(function(d){ if(d.id === st.floatDep) dep = d; });
+  if(!dep){
+    if(target <= 0) return 0;
+    dep = {id: 'd' + (++G.seq.dep), customer: p.ar, customerEn: p.en, product: p.key,
+      term: 0, principal: 0, branch: (G.branches[0] || {}).id, rate: p.floatRate,
+      openedAt: G.clock.simMinute, lastAccrual: G.clock.simMinute};
+    G.deposits.push(dep);
+    st.floatDep = dep.id;
+  }
+  var diff = target - dep.principal;
+  if(diff > 0){
+    post(G.journal, 'فلوت ' + (G.lang === 'en' ? p.en : p.ar), [
+      {a: 'cash', d: diff}, {a: 'deposits', c: diff}
+    ], {at: G.clock.simMinute, branch: dep.branch, prod: p.key});
+    dep.principal += diff;
+  } else if(diff < 0){
+    var out = Math.min(-diff, Math.max(0, bal(G.journal, 'cash')));
+    if(out > 0){
+      post(G.journal, 'سحب فلوت ' + (G.lang === 'en' ? p.en : p.ar), [
+        {a: 'deposits', d: out}, {a: 'cash', c: out}
+      ], {at: G.clock.simMinute, branch: dep.branch, prod: p.key});
+      dep.principal -= out;
+    }
+  }
+  dep.rate = p.floatRate;
+  return dep.principal;
+}
+/* الشهر: إيراد، مصروف، استهلاك، ونمو */
+function programsMonth(G){
+  var at = G.clock.simMinute;
+  var st = ensurePrograms(G);
+  var out = {income: 0, cost: 0};
+  PROGRAMS.forEach(function(p){
+    var s = st[p.key];
+    if(!s.on || s.units <= 0) return;
+    /* 1. استهلاك التجهيزات: على ٣٦ شهر */
+    var dep = Math.round(s.book / PROGRAM_LIFE_MONTHS);
+    if(dep > 0){
+      post(G.journal, 'استهلاك ' + (G.lang === 'en' ? p.en : p.ar), [
+        {a: 'opex', d: dep}, {a: 'fixed', c: dep}
+      ], {at: at, prod: p.key});
+      s.book = Math.max(0, s.book - dep);
+      out.cost += dep;
+    }
+    /* 2. الإيراد */
+    var fee = MONEY.fromPounds(p.feeP) * s.units;
+    if(p.mdr){
+      fee += MONEY.pct(MONEY.fromPounds(p.turnoverP) * s.units, p.mdr);
+    }
+    if(p.feePerWithdrawalP){
+      fee += MONEY.fromPounds(p.feePerWithdrawalP) * (p.withdrawalsPerMonth * s.units);
+    }
+    if(fee > 0){
+      post(G.journal, 'إيراد ' + (G.lang === 'en' ? p.en : p.ar), [
+        {a: 'cash', d: fee}, {a: 'feeIncome', c: fee}
+      ], {at: at, prod: p.key});
+      out.income += fee;
+    }
+    /* 3. التشغيل والاحتيال */
+    var cost = MONEY.fromPounds(p.serviceP) * s.units;
+    if(p.fraud && p.turnoverP){
+      cost += MONEY.pct(MONEY.fromPounds(p.turnoverP) * s.units, p.fraud);
+    }
+    if(cost > 0){
+      post(G.journal, 'تشغيل ' + (G.lang === 'en' ? p.en : p.ar), [
+        {a: 'opex', d: cost}, {a: 'cash', c: cost}
+      ], {at: at, prod: p.key});
+      out.cost += cost;
+    }
+    /* 4. فلوت: بيتظبط على قد الوحدات، والفايدة عليه بتتحمل على البرنامج */
+    var principal = programFloat(G, p, s);
+    var floatCost = MONEY.pct(principal, p.floatRate / 12);
+    if(floatCost > 0){
+      post(G.journal, 'فايدة فلوت ' + (G.lang === 'en' ? p.en : p.ar), [
+        {a: 'intExpense', d: floatCost}, {a: 'cash', c: floatCost}
+      ], {at: at, prod: p.key});
+      out.cost += floatCost;
+    }
+    /* 5. النمو: كل وحدة جديدة بتتكلف كاش — لو الخزنة مش سامحة، البرنامج بيقف مكانه */
+    var cap = p.capPerBranch * Math.max(1, (G.branches || []).length);
+    if(s.units < cap){
+      var add = Math.max(1, Math.round(s.units * p.growth));
+      add = Math.min(add, cap - s.units);
+      var growCost = programCost(G, p, add);
+      if(bal(G.journal, 'cash') > growCost + MONEY.fromPounds(1000000)){
+        programSpend(G, p, add, s);
+      }
+    }
+  });
+  return out;
+}
+function programBook(G){
+  var st = ensurePrograms(G);
+  var out = {units: 0, capex: 0, book: 0, float: 0, running: 0};
+  PROGRAMS.forEach(function(p){
+    var s = st[p.key];
+    out.units += s.units;
+    out.capex += s.capex;
+    out.book += s.book;
+    if(s.on) out.running++;
+    var dep = null;
+    (G.deposits || []).forEach(function(d){ if(d.id === s.floatDep) dep = d; });
+    out.float += dep ? Math.max(0, dep.principal) : 0;
+  });
+  return out;
 }
 
 /* ==== js/credit.js ==== */
@@ -4346,10 +5229,14 @@ function bankShareTick(G){
     G.bank.share = {price: fair, prev: fair, shares: shares, hist: [fair], fair: fair};
   }
   var sh = G.bank.share;
+  if(sh.raw == null) sh.raw = sh.price;
   sh.prev = sh.price;
-  /* التقارب ناحية القيمة العادلة بيمشي بنفس سرعة اليوم، بس موزّع على الحركات */
+  /* التقارب ناحية القيمة العادلة بيمشي بنفس سرعة اليوم، بس موزّع على الحركات.
+     الحساب بيتجمع على كسر (raw) والسعر المعروض بيتقرّب — من غير كده حركة
+     أصغر من نصف جنيه كانت بتضيع في التقريب والسعر يفضل واقف مكانه */
   var a = 0.15 / BOURSE_TICKS_PER_DAY;
-  sh.price = Math.max(1, Math.round(sh.price * (1 - a) + fair * a));
+  sh.raw = sh.raw * (1 - a) + fair * a;
+  sh.price = Math.max(1, Math.round(sh.raw));
   sh.fair = fair;
   sh.pe = Math.round(pe * 10) / 10;
   sh.hist = sh.hist || [];
@@ -7205,6 +8092,12 @@ function closeDay(G, day){
       ], {at: at, branch: b.id});
     }
   });
+  /* 2b. منتجات الشهر: فايدة الشهادات اللي بتتدفع شهرياً، الكروت، والبرامج */
+  if(payday){
+    certsMonth(G);
+    if(STAGE >= 2){ cardsMonth(G); cardsWriteOffDue(G); }
+    if(STAGE >= 3) programsMonth(G);
+  }
   /* 3. زباين النهاردة: ودائع وقروض جديدة بتدخل الدفتر */
   var flow = dayFlow(G);
   G.lastFlow = flow;
@@ -7285,7 +8178,7 @@ function packJournal(J){
   function ni(a){ if(idx[a] == null){ idx[a] = names.length; names.push(a); } return idx[a]; }
   var rows = (J.entries || []).map(function(e){
     var lines = e.lines.map(function(l){ return [ni(l.a), l.d || 0, l.c || 0]; });
-    return [e.id, e.at, e.branch || '', e.memo, lines, e.reverses || ''];
+    return [e.id, e.at, e.branch || '', e.memo, lines, e.reverses || '', e.prod || ''];
   });
   return {v: 1, names: names, rows: rows, nextId: J.nextId, txns: J.txns || 0};
 }
@@ -7298,6 +8191,7 @@ function unpackJournal(P){
       lines: r[4].map(function(l){ return {a: P.names[l[0]], d: l[1] || 0, c: l[2] || 0}; })};
     if(r[2]) e.branch = r[2];
     if(r[5]) e.reverses = r[5];
+    if(r[6]) e.prod = r[6];
     return e;
   });
   return J;
@@ -7442,6 +8336,13 @@ function migrate(G){
     if(rebaseAccrued(G)) fixed.push('accrual-rebase');
     G.version = 7;
   }
+  if(G.version < 8){
+    /* منتجات جديدة: الكروت والبرامج بتتولد فاضية — اللي عنده ما بيتغيّرش */
+    if(!Array.isArray(G.cards)) G.cards = [];
+    if(typeof ensurePrograms === 'function') ensurePrograms(G);
+    G.version = 8;
+    fixed.push('products');
+  }
   if(!G.projectMarket || !G.projectMarket.length){
     if(typeof refreshProjectMarket === 'function' && G.clock) refreshProjectMarket(G);
   }
@@ -7456,7 +8357,7 @@ function ensureShape(G){
   if(!G || !G.clock) throw new Error('ملف حفظ مش سليم');
   if(!G.bank) G.bank = {name: 'بنك النيل', nameEn: 'Nile Bank'};
   if(typeof ensureCusts === 'function') ensureCusts(G);
-  ['branches','employees','deposits','loans','inbox','deals','projects','holdings','cardLog','projectMarket']
+  ['branches','employees','deposits','loans','cards','inbox','deals','projects','holdings','cardLog','projectMarket']
     .forEach(function(k){ if(!Array.isArray(G[k])) G[k] = []; });
   /* الفروع القديمة كلها إيجار — مفيش حاجة في لعبة اللاعب بتتغيّر في صمت */
   (G.branches || []).forEach(function(b){
@@ -7465,8 +8366,9 @@ function ensureShape(G){
     if(b.tenure === 'own' && b.depMonths == null) b.depMonths = 0;
     if(b.tenure === 'rent' && !(b.rent > 0)) b.rent = b.rent || 0;
   });
-  if(!G.seq) G.seq = {dep: 0, loan: 0, emp: 0, ev: 0};
-  ['dep','loan','emp','ev'].forEach(function(k){ if(G.seq[k] == null) G.seq[k] = 0; });
+  if(!G.seq) G.seq = {dep: 0, loan: 0, emp: 0, ev: 0, card: 0};
+  ['dep','loan','emp','ev','card'].forEach(function(k){ if(G.seq[k] == null) G.seq[k] = 0; });
+  if(typeof ensurePrograms === 'function') ensurePrograms(G);
   if(!G.settings) G.settings = {speed: 1, paused: false};
   if(!G.pricing && typeof newPricing === 'function') G.pricing = newPricing();
   if(!G.stats) G.stats = {};
@@ -8696,6 +9598,200 @@ function upgradeTech(key){
   saveNow(); render();
 }
 
+/* ================= المنتجات =================
+   السؤال اللي الشاشة دي بتجاوبه: مين فيهم بيكسبك فلوس ومين بياخدها منك.
+   كل رقم من الدفتر وعليه علامة المنتج، ومجموعهم بيساوي قائمة الدخل. */
+var PROD_WINDOW = 30;
+
+function prodWindow(G){
+  var now = G.clock.simMinute;
+  return {from: Math.max(0, now - PROD_WINDOW * TIME.MINUTES_PER_DAY), to: now};
+}
+function kindLabel(G, kind){
+  var k = {deposit: 'prodKindDeposit', cert: 'prodKindCert', loan: 'prodKindLoan',
+           purchase: 'prodKindPurchase', credit: 'prodKindCredit', program: 'prodKindProgram'}[kind];
+  return t(G, k || 'prodKindDeposit');
+}
+function prodRowHtml(G, r){
+  var en = G.lang === 'en';
+  return '<div class="prow" onclick="prodSheet(\'' + r.key + '\')">' +
+    '<div class="pn"><b>' + esc(en ? r.en : r.ar) + '</b><i>' + esc(kindLabel(G, r.kind)) + ' · ' +
+      esc(iso(String(r.units))) + ' ' + esc(t(G, 'prodUnits')) + ' · ' + esc(t(G, 'prodVolume')) + ' ' +
+      esc(r.volume > 0 ? moneyShort(G, r.volume) : '—') + '</i></div>' +
+    '<div class="pv"><b class="' + (r.net >= 0 ? 'teal' : 'red') + '">' +
+      esc((r.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(r.net))) + '</b>' +
+      '<i>' + esc(t(G, 'prodNet')) + '</i></div></div>';
+}
+function productEconomyCard(G){
+  var w = prodWindow(G);
+  var list = prodPL(G, w.from, w.to);
+  var bank = bankLevelPL(G, w.from, w.to);
+  var prodTotal = list.reduce(function(t, r){ return t + r.ext; }, 0);
+  var pl = plRows(G.journal, w.from, w.to);
+  var sum = prodTotal + bank.total;
+  var ok = sum === pl.net;
+  var h = '<div class="mini">' + esc(t(G, 'prodLast30')) + ' · ' + esc(t(G, 'prodTapHint')) + '</div>';
+  h += list.length ? list.map(function(r){ return prodRowHtml(G, r); }).join('')
+                   : '<div class="mini">' + esc(t(G, 'plEmpty')) + '</div>';
+  h += '<div class="rows" style="margin-top:8px">' +
+    '<div class="r"><span>' + esc(t(G, 'prodTotalProducts')) + '</span><b class="' + (prodTotal >= 0 ? 'teal' : 'red') + '">' + esc(moneySigned(G, prodTotal)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodBank')) + '</span><b class="' + (bank.total >= 0 ? 'teal' : 'red') + '">' + esc(moneySigned(G, bank.total)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'netProfit')) + '</span><b class="' + (pl.net >= 0 ? 'teal' : 'red') + '">' + esc(moneySigned(G, pl.net)) + '</b></div>' +
+  '</div>' +
+  '<div class="mini" style="margin-top:6px">' + esc(t(G, 'prodRecon')) + ' · <b class="' + (ok ? 'teal' : 'red') + '">' +
+    esc(ok ? t(G, 'prodReconOk') : moneySigned(G, sum - pl.net)) + '</b></div>';
+  return card(t(G, 'prodEconomy'), h);
+}
+function bankLinesCard(G, ftpNet){
+  var w = prodWindow(G);
+  var bank = bankLevelPL(G, w.from, w.to);
+  var rows = bank.rows.slice(0, 9).map(function(r){
+    return '<div class="r"><span>' + esc(G.lang === 'en' ? r.en : r.ar) + '</span><b class="' +
+      (r.amount >= 0 ? 'teal' : 'red') + '">' + esc((r.amount >= 0 ? '+' : '−') + moneyShort(G, Math.abs(r.amount))) + '</b></div>';
+  }).join('');
+  var ftp = ftpNet || 0;
+  if(ftp) rows += '<div class="r"><span>' + esc(t(G, 'prodFtpPos')) + '</span><b class="' + (ftp >= 0 ? 'teal' : 'red') + '">' +
+    esc((ftp >= 0 ? '+' : '−') + moneyShort(G, Math.abs(ftp))) + '</b></div>';
+  return card(t(G, 'prodBank'), '<div class="rows">' + (rows || '<div class="mini">—</div>') + '</div>' +
+    '<div class="rows" style="margin-top:6px"><div class="r"><span>' + esc(t(G, 'prodNet')) + '</span><b>' +
+      esc(moneySigned(G, bank.total + ftp)) + '</b></div></div>' +
+    '<div class="mini" style="margin-top:6px">' + esc(t(G, 'prodFtpPosNote')) + '</div>');
+}
+/* ===== الكارت ككارت =====
+   رسم بالـCSS: شريحة، رقم مقنّع، اسم، تاريخ، وعلامة شبكة من عندنا. */
+var CARD_ART = {
+  pcardClassic: {num: '5291 •••• •••• 4417', exp: '09/29', cls: 'pc-classic', tag: '', holder: 'م. ميلاد', holderEn: 'M. MILAD'},
+  pcardGold:    {num: '5291 •••• •••• 7730', exp: '04/30', cls: 'pc-gold', tag: 'GOLD', holder: 'م. ميلاد', holderEn: 'M. MILAD'},
+  pcardOnline:  {num: '5291 •••• •••• 1188', exp: '11/28', cls: 'pc-online', tag: 'ONLINE', holder: 'م. ميلاد', holderEn: 'M. MILAD'},
+  ccClassic:    {num: '4127 •••• •••• 9034', exp: '07/29', cls: 'pc-credit-classic', tag: 'CREDIT', holder: 'م. ميلاد', holderEn: 'M. MILAD'},
+  ccGold:       {num: '4127 •••• •••• 2265', exp: '02/30', cls: 'pc-credit-gold', tag: 'CREDIT GOLD', holder: 'م. ميلاد', holderEn: 'M. MILAD'},
+  ccInstall:    {num: '4127 •••• •••• 6621', exp: '06/30', cls: 'pc-credit-instal', tag: 'TAQSIT', holder: 'م. ميلاد', holderEn: 'M. MILAD'}
+};
+function cardArt(G, key){
+  var a = CARD_ART[key] || {num: '5291 •••• •••• 0000', exp: '01/29', cls: 'pc-classic', tag: '', holder: 'م. ميلاد', holderEn: 'M. MILAD'};
+  var en = G.lang === 'en';
+  return '<div class="pcard ' + a.cls + '">' +
+    '<div class="pc-row"><span class="pc-bank">' + esc(en ? 'Nile Bank' : 'بنك النيل') + '</span>' +
+      '<span class="pc-mark">N</span></div>' +
+    (a.tag ? '<span class="pc-tag">' + esc(a.tag) + '</span>' : '') +
+    '<div class="pc-row"><span class="pc-chip"></span><span class="pc-net">NILE PAY</span></div>' +
+    '<div class="pc-num">' + esc(a.num) + '</div>' +
+    '<div class="pc-bot">' +
+      '<span><span class="pc-lbl">' + esc(en ? 'CARD HOLDER' : 'حامل الكارت') + '</span>' +
+        '<span class="pc-holder">' + esc(en ? a.holderEn : a.holder) + '</span></span>' +
+      '<span><span class="pc-lbl">' + esc(en ? 'VALID THRU' : 'سارية حتى') + '</span>' +
+        '<span class="pc-exp">' + esc(a.exp) + '</span></span>' +
+    '</div></div>';
+}
+function cardsCard(G){
+  var w = prodWindow(G);
+  var list = prodPL(G, w.from, w.to);
+  var by = {};
+  list.forEach(function(r){ by[r.key] = r; });
+  var book = cardBook(G);
+  var en = G.lang === 'en';
+  var h = '<div class="mini">' + esc(iso(String(book.count))) + ' ' + esc(t(G, 'prodUnits')) +
+    ' · ' + esc(t(G, 'progFloat')) + ' ' + esc(moneyShort(G, book.float)) +
+    (book.npl ? ' · ' + esc(iso(String(book.npl))) + ' NPL' : '') + '</div>';
+  CARD_PRODUCTS.forEach(function(p){
+    var r = by[p.key] || {net: 0, units: 0};
+    h += cardArt(G, p.key);
+    h += '<div class="pcard-line"><span>' + esc(en ? p.en : p.ar) + ' · ' + esc(iso(String(r.units))) + ' ' + esc(t(G, 'prodUnits')) + '</span>' +
+      '<b class="' + (r.net >= 0 ? 'teal' : 'red') + '">' + esc((r.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(r.net))) +
+      ' ' + esc(t(G, 'progPerMonth')) + '</b></div>';
+    h += '<div class="mini" style="margin:2px 0 10px">' + esc(p.note) + '</div>';
+  });
+  return card(t(G, 'prodCards'), h);
+}
+function programsCard(G){
+  var st = ensurePrograms(G);
+  var w = prodWindow(G);
+  var list = prodPL(G, w.from, w.to);
+  var by = {};
+  list.forEach(function(r){ by[r.key] = r; });
+  var en = G.lang === 'en';
+  var h = '';
+  PROGRAMS.forEach(function(p){
+    var s = st[p.key];
+    var r = by[p.key] || {net: 0};
+    var cap = p.capPerBranch * Math.max(1, (G.branches || []).length);
+    var add = Math.max(1, Math.round((s.units || 1) * p.growth));
+    var cost = MONEY.fromPounds(p.capexP) * (s.on ? add : p.startUnits);
+    var btn;
+    if(!s.on){
+      btn = '<button class="btn gold" onclick="launchProg(\'' + p.key + '\')">' + esc(t(G, 'progStart')) +
+        ' · ' + esc(moneyShort(G, cost)) + '</button>';
+    } else if(s.units >= cap){
+      btn = '<span class="mini">' + esc(t(G, 'progCap')) + '</span>';
+    } else {
+      btn = '<button class="btn" onclick="expandProg(\'' + p.key + '\')">' + esc(t(G, 'progExpand')) +
+        ' +' + esc(iso(String(add))) + ' · ' + esc(moneyShort(G, cost)) + '</button>';
+    }
+    h += '<div class="prow" onclick="prodSheet(\'' + p.key + '\')">' +
+      '<div class="pn"><b>' + esc(en ? p.en : p.ar) + '</b><i>' + esc(p.note) + '</i>' +
+      '<i>' + (s.on ? esc(iso(String(s.units))) + ' ' + esc(t(G, 'prodUnits')) : esc(t(G, 'progOff'))) +
+        ' · ' + esc(t(G, 'progFloat')) + ' ' + esc(moneyShort(G, productVolume(G, p.key))) + '</i></div>' +
+      '<div class="pv"><b class="' + (r.net >= 0 ? 'teal' : 'red') + '">' +
+        esc((r.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(r.net))) + '</b><i>' + esc(t(G, 'progPerMonth')) + '</i></div></div>' +
+      '<div class="btns" style="margin:2px 0 10px">' + btn + '</div>';
+  });
+  h += '<div class="mini">' + esc(t(G, 'progFloatNote')) + '</div>';
+  return card(t(G, 'prodPrograms'), h);
+}
+function launchProg(key){
+  var r = launchProgram(G, key);
+  if(!r.ok){ toast(G, r.why === 'cash' ? t(G, 'progNoCash') : t(G, 'cannotNow')); return; }
+  toast(G, t(G, 'progLaunched') + ' · ' + moneyShort(G, r.cost));
+  saveNow(); render();
+}
+function expandProg(key){
+  var r = expandProgram(G, key);
+  if(!r.ok){ toast(G, r.why === 'cash' ? t(G, 'progNoCash') : (r.why === 'cap' ? t(G, 'progCap') : t(G, 'cannotNow'))); return; }
+  toast(G, t(G, 'progExpanded') + ' +' + r.added + ' · ' + moneyShort(G, r.cost));
+  saveNow(); render();
+}
+/* ورقة المنتج: بنوده لوحده — دخل ومصروف وتوزيع التمويل الداخلي */
+function prodSheet(key){
+  var box = el('sellSheet');
+  if(!box) return;
+  var w = prodWindow(G);
+  var list = prodPL(G, w.from, w.to);
+  var p = null;
+  list.forEach(function(r){ if(r.key === key) p = r; });
+  var info = prodInfo(key);
+  var en = G.lang === 'en';
+  if(!p){
+    p = {key: key, income: 0, expense: 0, ftp: 0, net: 0, ext: 0, lines: {},
+         units: productUnits(G, key), volume: productVolume(G, key), ar: info.ar, en: info.en};
+  }
+  var lines = Object.keys(p.lines).map(function(k){
+    var A = ACCOUNTS[k];
+    if(!A) return '';
+    var v = p.lines[k];
+    return '<div class="r"><span>' + esc(en ? A.en : A.ar) + '</span><b class="' + (v >= 0 ? 'teal' : 'red') + '">' +
+      esc((v >= 0 ? '+' : '−') + moneyShort(G, Math.abs(v))) + '</b></div>';
+  }).join('');
+  if(p.ftp) lines += '<div class="r"><span>' + esc(t(G, 'prodFtp')) + '</span><b class="' + (p.ftp >= 0 ? 'teal' : 'red') + '">' +
+    esc((p.ftp >= 0 ? '+' : '−') + moneyShort(G, Math.abs(p.ftp))) + '</b></div>';
+  box.innerHTML = '<div class="sell-h">' + esc(en ? p.en : p.ar) + ' · ' + esc(kindLabel(G, p.kind)) + '</div>' +
+    '<div class="rows">' +
+      '<div class="r"><span>' + esc(t(G, 'prodUnits')) + '</span><b>' + esc(iso(String(p.units))) + '</b></div>' +
+      '<div class="r"><span>' + esc(t(G, 'prodVolume')) + '</span><b>' + esc(p.volume > 0 ? money(G, p.volume) : '—') + '</b></div>' +
+    '</div>' +
+    '<div class="rows" style="margin-top:6px;max-height:34vh;overflow:auto">' + (lines || '<div class="mini">' + esc(t(G, 'plEmpty')) + '</div>') + '</div>' +
+    '<div class="rows" style="margin-top:6px">' +
+      '<div class="r"><span>' + esc(t(G, 'prodIncome')) + '</span><b class="teal">' + esc(money(G, p.income)) + '</b></div>' +
+      '<div class="r"><span>' + esc(t(G, 'prodCost')) + '</span><b class="red">' + esc(money(G, p.expense)) + '</b></div>' +
+      '<div class="r"><span>' + esc(t(G, 'prodNet')) + '</span><b class="' + (p.net >= 0 ? 'teal' : 'red') + '">' +
+        esc(moneySigned(G, p.net)) + '</b></div>' +
+    '</div>' +
+    '<div class="mini">' + esc(t(G, 'prodFtpNote')) + '</div>' +
+    (info.note ? '<div class="mini">' + esc(info.note) + '</div>' : '') +
+    '<div class="btns" style="margin-top:8px"><button class="btn" onclick="whySheetClose()">' + esc(t(G, 'close')) + '</button></div>';
+  box.hidden = false;
+  sellSheetPlace();
+  document.addEventListener('click', whyOutside, true);
+}
 function viewProducts(G){
   var tech = techBlock(G);
   var pr = G.pricing || newPricing();
@@ -8707,6 +9803,12 @@ function viewProducts(G){
     kpi(G, t(G, 'loanRate'), (pr.loan * 100).toFixed(1) + '%', 'gold') +
     kpi(G, t(G, 'margin'), (margin * 100).toFixed(1) + '%', margin < 0.06 ? 'red' : 'teal') +
   '</div>';
+  var w0 = prodWindow(G);
+  var ftpNet = -prodPL(G, w0.from, w0.to).reduce(function(t, r){ return t + r.ftp; }, 0);
+  h += productEconomyCard(G);
+  h += bankLinesCard(G, ftpNet);
+  if(STAGE >= 2) h += cardsCard(G);
+  if(STAGE >= 3) h += programsCard(G);
   h += projectionBlock(G, 'deposit');
   h += '<div class="card"><div class="card-h">' + esc(t(G, 'depRate')) + '</div>' +
     '<div class="row"><button class="btn mini-btn" onclick="setRate(\'deposit\',-0.005)">−</button>' +
@@ -8730,20 +9832,6 @@ function viewProducts(G){
   if(margin < 0.06){
     h += '<div class="card bad"><div class="mini">' + esc(t(G, 'thinMargin')) + '</div></div>';
   }
-  var depRows = DEPOSIT_PRODUCTS.map(function(p){
-    var n = G.deposits.filter(function(d){ return d.product === p.key; }).length;
-    return '<div class="r"><span>' + esc(G.lang === 'en' ? p.en : p.ar) + '</span>' +
-      '<b>' + (productRate(pr.deposit, p.spread) * 100).toFixed(1) + '%</b>' +
-      '<i class="muted">' + n + ' ' + esc(t(G, 'accounts')) + '</i></div>';
-  }).join('');
-  var loanRows = LOAN_PRODUCTS.map(function(p){
-    var n = G.loans.filter(function(l){ return l.product === p.key; }).length;
-    return '<div class="r"><span>' + esc(G.lang === 'en' ? p.en : p.ar) + '</span>' +
-      '<b>' + (productRate(pr.loan, p.spread) * 100).toFixed(1) + '%</b>' +
-      '<i class="muted">' + n + ' ' + esc(t(G, 'accounts')) + '</i></div>';
-  }).join('');
-  h += card(t(G, 'deposits'), '<div class="rows">' + depRows + '</div>');
-  h += card(t(G, 'loans'), '<div class="rows">' + loanRows + '</div>');
   var fl = G.lastFlow;
   h += card(t(G, 'todayFlow'), '<div class="rows">' +
     '<div class="r"><span>' + esc(t(G, 'newDeposits')) + '</span><b class="teal">' +
