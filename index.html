@@ -259,7 +259,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-certs", at: "bank-ceo-certs · 29 Dec 18:28", stage: 1};
+var BUILD = {name: "bank-ceo-designer", at: "bank-ceo-designer · 29 Dec 18:38", stage: 1};
 var BUILD_STAGE = 1;
 /* ==== js/money.js ==== */
 'use strict';
@@ -910,6 +910,14 @@ var I18N = {
     ifNothing: 'لو مردتش', daysPassed: 'أيام عدّت', interestIn: 'فوايد قروض دخلت', interestOut: 'فوايد ودائع اتدفعت',
     payrollPaid: 'مرتبات اتدفعت', instalmentsIn: 'أقساط اتحصّلت', waiting: 'قرارات مستنياك',
     minutes: 'دقيقة لعبة', settings: 'الإعدادات', save: 'الحفظ',
+    certDesigner: 'شهادة بتصميمك', certName: 'الاسم', certNamePh: 'مثلاً: شهادة المستقبل',
+    certTerm: 'المدة', certMonths: 'شهر', certKind: 'نوع الفايدة', certFixed: 'ثابتة', certVar: 'متغيرة',
+    certRate: 'الفايدة', certMargin: 'هامش فوق السوق', certPay: 'الصرف', certMonthly: 'كل شهر', certAtMaturity: 'مع الاستحقاق',
+    certMin: 'الحد الأدنى', certMarket: 'السوق', certPvRate: 'السعر', certPvDemand: 'الطلب مقابل السوق',
+    certPvVolume: 'متوقع تبيع في الشهر', certPvBill: 'فايدة بتدفعها في الشهر', certPvValue: 'قيمة التمويل في الشهر',
+    certPvNote: 'الأرقام على حجم البيع المتوقع بسعرك ده — والطلب بيزيد لما تغلّي ويقل لما ترخّص',
+    certLaunch: 'أطلق الشهادة', certLaunched: 'الشهادة اشتغلت', certWithdraw: 'سحب من البيع', certWithdrawn: 'اتسحبت من البيع — اللي اتشرى بيكمل',
+    certOff: 'مسحوبة', certBad: 'الأرقام مش مظبوطة',
     prodEconomy: 'اقتصاد المنتجات', prodLast30: 'آخر ٣٠ يوم', prodAll: 'من الأول',
     prodTapHint: 'دوس على أي منتج تشوف بنوده لوحده',
     prodKindDeposit: 'وديعة', prodKindCert: 'شهادة', prodKindLoan: 'قرض',
@@ -1063,6 +1071,14 @@ var I18N = {
     ifNothing: 'If you do nothing', daysPassed: 'Days passed', interestIn: 'Loan interest earned', interestOut: 'Deposit interest paid',
     payrollPaid: 'Payroll paid', instalmentsIn: 'Instalments collected', waiting: 'Decisions waiting',
     minutes: 'game minutes', settings: 'Settings', save: 'Save',
+    certDesigner: 'Design your certificate', certName: 'Name', certNamePh: 'e.g. Future certificate',
+    certTerm: 'Term', certMonths: 'months', certKind: 'Rate type', certFixed: 'Fixed', certVar: 'Variable',
+    certRate: 'Rate', certMargin: 'Margin over market', certPay: 'Payout', certMonthly: 'Monthly', certAtMaturity: 'At maturity',
+    certMin: 'Minimum', certMarket: 'Market', certPvRate: 'Price', certPvDemand: 'Demand vs market',
+    certPvVolume: 'Expected sales per month', certPvBill: 'Interest you pay per month', certPvValue: 'Funding value per month',
+    certPvNote: 'Figures are at your expected volume and your price — demand rises as you pay more and falls as you pay less',
+    certLaunch: 'Launch it', certLaunched: 'Certificate launched', certWithdraw: 'Stop selling', certWithdrawn: 'Withdrawn — existing holders keep theirs',
+    certOff: 'withdrawn', certBad: 'Those figures do not work',
     prodEconomy: 'Product economics', prodLast30: 'Last 30 days', prodAll: 'All time',
     prodTapHint: 'Tap a product to see its own lines',
     prodKindDeposit: 'Deposit', prodKindCert: 'Certificate', prodKindLoan: 'Loan',
@@ -3436,12 +3452,15 @@ function branchFlow(G, b, rng){
   }
   /* 1b. شهادات ادخار: عميل بيدخل مبلغ كبير لفترة محددة */
   if(depBase > 0 && rng.next() < 0.30){
-    var cp = CERTIFICATES[rng.int(0, CERTIFICATES.length - 1)];
-    var cmin = MONEY.fromPounds(cp.minP);
-    var camt = Math.max(cmin, MONEY.fromPounds(Math.round(depBase * 0.4 / 100 / 1000) * 1000));
-    var cprice = sellCert(G, b, camt, cp.key,
-      CUSTOMERS[rng.int(0, CUSTOMERS.length - 1)], pr);
-    if(cprice){ made.certs = (made.certs || 0) + 1; made.certAmount = (made.certAmount || 0) + camt; }
+    var ckey = pickCert(G, rng);
+    var cp = ckey ? certSpec(G, ckey) : null;
+    if(cp){
+      var cmin = MONEY.fromPounds(cp.minP);
+      var camt = Math.max(cmin, MONEY.fromPounds(Math.round(depBase * 0.4 / 100 / 1000) * 1000));
+      var cprice = sellCert(G, b, camt, cp.key,
+        CUSTOMERS[rng.int(0, CUSTOMERS.length - 1)], pr);
+      if(cprice){ made.certs = (made.certs || 0) + 1; made.certAmount = (made.certAmount || 0) + camt; }
+    }
   }
   /* 2. قروض: طلب جديد، والائتمان بيوافق على قد كفاءته وسيولة البنك */
   if(loanBase > 0){
@@ -3586,7 +3605,7 @@ function matureDeposits(G){
     if(amt <= 0){ keep.push(d); return; }
     post(G.journal, 'سحب وديعة ' + d.customer, [
       {a: 'deposits', d: amt}, {a: 'cash', c: amt}
-    ], {at: at, branch: d.branch});
+    ], {at: at, branch: d.branch, prod: d.product || null});
     d.principal -= amt;
     if(d.principal > 0) keep.push(d);
   });
@@ -3677,10 +3696,11 @@ function certsOf(G){
 }
 /* بيع شهادة: فلوس بتدخل الخزنة، والتزام عليك بمدة وفايدة */
 function sellCert(G, b, amount, key, cust, pr){
-  var cp = certOf(key);
+  var cp = certSpec(G, key);
   if(!cp) return 0;
   var amt = Math.max(MONEY.fromPounds(cp.minP), Math.round(amount));
-  var rate = Math.max(0, productRate((pr || G.pricing || newPricing()).deposit, cp.spread));
+  var rate = cp.builtin ? Math.max(0, productRate((pr || G.pricing || newPricing()).deposit, cp.spread))
+                        : Math.max(0, cp.rate);
   post(G.journal, 'بيع ' + cp.ar + ' — ' + cust.ar, [
     {a: 'cash', d: amt}, {a: 'deposits', c: amt}
   ], {at: G.clock.simMinute, branch: b.id, prod: cp.key});
@@ -3688,7 +3708,7 @@ function sellCert(G, b, amount, key, cust, pr){
     product: cp.key, kind: 'cert', months: cp.months, mode: cp.mode, pay: cp.pay,
     term: cp.months * TIME.DAYS_PER_MONTH, principal: amt, branch: b.id, rate: rate,
     openedAt: G.clock.simMinute, lastAccrual: G.clock.simMinute, accrued: 0,
-    pricedMonth: 0});
+    pricedMonth: 0, margin: cp.builtin ? null : cp.margin});
   bumpStaff(G, dealOwner(G, b, 'deposit'), 'deals', 1);
   return rate;
 }
@@ -3704,7 +3724,9 @@ function accrueCerts(G){
       var m = Math.floor((at - (d.openedAt || 0)) / (TIME.DAYS_PER_MONTH * TIME.MINUTES_PER_DAY));
       if(d.pricedMonth !== m){
         d.pricedMonth = m;
-        d.rate = Math.max(0, productRate(pr.deposit, (cp ? cp.spread : 0.05)));
+        d.rate = (d.margin != null)
+          ? Math.max(0, Math.round((MARKET_DEPOSIT + d.margin) * 10000) / 10000)
+          : Math.max(0, productRate(pr.deposit, (cp ? cp.spread : 0.05)));
       }
     }
     if(d.lastAccrual != null && at - d.lastAccrual < TIME.MINUTES_PER_DAY) return;
@@ -3781,16 +3803,16 @@ function ftpRateFor(months, kind){
   return 0.175;
 }
 /* مدة المنتج بالشهور — من السجل نفسه، مش من جدول */
-function productTermMonths(key){
-  var k = productKind(key), i;
+function productTermMonths(key, G){
+  var k = productKind(key, G), i;
   if(k === 'deposit'){ for(i = 0; i < DEPOSIT_PRODUCTS.length; i++) if(DEPOSIT_PRODUCTS[i].key === key) return DEPOSIT_PRODUCTS[i].months || 0; }
-  if(k === 'cert'){ for(i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key) return CERTIFICATES[i].months || 0; }
+  if(k === 'cert'){ for(i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key) return CERTIFICATES[i].months || 0; var cd = G ? certDesignOf(G, key) : null; if(cd) return cd.months || 0; }
   if(k === 'loan'){ for(i = 0; i < LOAN_PRODUCTS.length; i++) if(LOAN_PRODUCTS[i].key === key) return LOAN_PRODUCTS[i].term || 0; }
   if(k === 'credit') return 0;          /* بطاقة ائتمان: تمويل متجدد تحت الطلب */
   return 0;
 }
 
-function productKind(key){
+function productKind(key, G){
   var i;
   for(i = 0; i < DEPOSIT_PRODUCTS.length; i++) if(DEPOSIT_PRODUCTS[i].key === key) return 'deposit';
   for(i = 0; i < CERTIFICATES.length; i++) if(CERTIFICATES[i].key === key) return 'cert';
@@ -3801,9 +3823,10 @@ function productKind(key){
   if(typeof PROGRAMS !== 'undefined'){
     for(i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key) return 'program';
   }
+  if(G && certDesignOf(G, key)) return 'cert';
   return 'other';
 }
-function prodInfo(key){
+function prodInfo(key, G){
   var i, p;
   for(i = 0; i < DEPOSIT_PRODUCTS.length; i++) if(DEPOSIT_PRODUCTS[i].key === key){ p = DEPOSIT_PRODUCTS[i];
     return {key: key, kind: 'deposit', ar: p.ar, en: p.en, note: ''}; }
@@ -3819,10 +3842,17 @@ function prodInfo(key){
     for(i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key){ p = PROGRAMS[i];
       return {key: key, kind: 'program', ar: p.ar, en: p.en, note: p.note}; }
   }
+  var cd = G ? certDesignOf(G, key) : null;
+  if(cd){
+    return {key: key, kind: 'cert', ar: cd.name, en: cd.nameEn || cd.name,
+      note: (cd.months + (G.lang === 'en' ? ' months' : ' شهر') + ' · ' +
+        (certRateOf(G, cd) * 100).toFixed(1) + '% · ' +
+        (cd.pay === 'monthly' ? (G.lang === 'en' ? 'monthly payout' : 'فايدة شهرية') : (G.lang === 'en' ? 'at maturity' : 'فايدة مع الاستحقاق')))};
+  }
   return {key: key, kind: 'other', ar: key, en: key, note: ''};
 }
 function productUnits(G, key){
-  var k = productKind(key), n = 0;
+  var k = productKind(key, G), n = 0;
   if(k === 'deposit') n = (G.deposits || []).filter(function(d){ return d.product === key && d.kind !== 'cert' && d.principal > 0; }).length;
   else if(k === 'cert') n = certsOf(G).filter(function(d){ return d.product === key; }).length;
   else if(k === 'loan') n = (G.loans || []).filter(function(l){ return l.product === key && l.left > 0; }).length;
@@ -3831,7 +3861,7 @@ function productUnits(G, key){
   return n;
 }
 function productVolume(G, key){
-  var k = productKind(key), v = 0;
+  var k = productKind(key, G), v = 0;
   if(k === 'deposit' || k === 'cert') v = (G.deposits || []).reduce(function(t, d){
     return t + (d.product === key && (k === 'cert' ? d.kind === 'cert' : d.kind !== 'cert') ? Math.max(0, d.principal) : 0); }, 0);
   else if(k === 'loan') v = (G.loans || []).reduce(function(t, l){ return t + (l.product === key ? Math.max(0, l.left) : 0); }, 0);
@@ -3853,6 +3883,33 @@ function splitInts(total, weights){
     out[k] = v; left -= v;
   });
   return out;
+}
+/* أرصدة كل منتج أول وآخر الفترة، من القيود نفسها */
+function prodBalances(G, from, to){
+  var out = {};
+  function add(k, field, v){
+    if(!out[k]) out[k] = {f: 0, t: 0};
+    out[k][field] += v;
+  }
+  (G.journal.entries || []).forEach(function(e){
+    if(!e.prod) return;
+    for(var i = 0; i < e.lines.length; i++){
+      var l = e.lines[i], sgn = 0;
+      if(l.a === 'deposits') sgn = 1;                       /* التزام: الدائن يزوّد */
+      else if(l.a === 'loans' || l.a === 'cardRecv') sgn = -1;  /* أصل: المدين يزوّد */
+      if(!sgn) continue;
+      var v = sgn * ((l.c || 0) - (l.d || 0));
+      if(e.at <= to) add(e.prod, 't', v);
+      if(e.at <= from) add(e.prod, 'f', v);
+    }
+  });
+  return out;
+}
+function certMonthsOf(G, key){
+  var d = certDesignOf(G, key);
+  if(d) return d.months || 0;
+  var c = certOf(key);
+  return c ? (c.months || 0) : 0;
 }
 /* الدفتر: كل قيد وعليه علامة منتج */
 function prodLedger(G, from, to){
@@ -3886,24 +3943,62 @@ function prodPL(G, from, to){
      أكتر من قروض = مركز موجب)، وبيتحسب في بنود البنك مش على منتج. */
   var days = Math.max(1, (to - from) / TIME.MINUTES_PER_DAY);
   var months = days / TIME.DAYS_PER_MONTH;
+  /* الأرصدة: منتج بدأ جوه الفترة بياخد قيمة تمويل على متوسطه (نص رصيده
+     الحالي) وعلى المدة اللي اشتغل فيها بس — مش على الفترة كلها. منتج كان
+     شغال قبل الفترة بياخد على رصيده الحالي للفترة كلها. */
+  var firstAt = {};
+  (G.journal.entries || []).forEach(function(e){
+    if(!e.prod) return;
+    if(firstAt[e.prod] == null || e.at < firstAt[e.prod]) firstAt[e.prod] = e.at;
+  });
+  var now0 = to;
+  function ftpMonths(k){
+    var st = firstAt[k];
+    if(st == null) return months;
+    if(st < from) return months;
+    return Math.max(0, Math.min(months, (now0 - st) / TIME.MINUTES_PER_DAY / TIME.DAYS_PER_MONTH));
+  }
+  function ftpBase(k, cur){
+    var st = firstAt[k];
+    return (st != null && st >= from) ? Math.round(cur / 2) : cur;
+  }
+  function addFtp(k, cur, kind){
+    if(!(cur > 0)) return;
+    var m = ftpMonths(k);
+    if(m <= 0) return;
+    var rate = (kind === 'cert') ? ftpRateFor(certMonthsOf(G, k), 'cert')
+      : (kind === 'loan' ? ftpRateFor(productTermMonths(k, G), 'loan') : ftpRateFor(0, 'deposit'));
+    var v = Math.round(ftpBase(k, cur) * rate * m / 12);
+    if(kind === 'loan' || kind === 'credit') row(k).ftp -= v;
+    else row(k).ftp += v;
+  }
   (G.deposits || []).forEach(function(d){
     if(!(d.principal > 0)) return;
     var k = d.product || 'savings';
-    var kind = d.kind === 'cert' ? 'cert' : productKind(k);
-    var rate = ftpRateFor(d.kind === 'cert' ? (d.months || 0) : productTermMonths(k), kind === 'program' ? 'program' : 'deposit');
-    row(k).ftp += Math.round(d.principal * rate * months / 12);
+    addFtp(k, 0, 'skip');
+  });
+  var curBal = {};
+  (G.deposits || []).forEach(function(d){
+    if(!(d.principal > 0)) return;
+    var k = d.product || 'savings';
+    curBal[k] = (curBal[k] || 0) + d.principal;
   });
   (G.loans || []).forEach(function(l){
-    if(l.left <= 0) return;
+    if(!(l.left > 0)) return;
     var k = l.product || 'personal';
-    row(k).ftp -= Math.round(l.left * ftpRateFor(productTermMonths(k), 'loan') * months / 12);
+    curBal[k] = (curBal[k] || 0) + l.left;
   });
   (G.cards || []).forEach(function(c){
     if(!(c.balance > 0)) return;
-    row(c.product).ftp -= Math.round(c.balance * ftpRateFor(0, 'credit') * months / 12);
+    curBal[c.product] = (curBal[c.product] || 0) + c.balance;
+  });
+  Object.keys(curBal).forEach(function(k){
+    var kind = productKind(k, G);
+    if(kind === 'cert' && !certDesignOf(G, k) && !certOf(k)) return;
+    addFtp(k, curBal[k], kind === 'cert' ? 'cert' : kind);
   });
   var list = order.map(function(k){
-    var r = rows[k], info = prodInfo(k);
+    var r = rows[k], info = prodInfo(k, G);
     return {key: k, kind: info.kind, ar: info.ar, en: info.en, note: info.note,
       income: r.income, expense: r.expense, ftp: r.ftp,
       net: r.income - r.expense + r.ftp, ext: r.income - r.expense,
@@ -3930,6 +4025,159 @@ function bankLevelPL(G, from, to){
   rows.sort(function(a, b){ return Math.abs(b.amount) - Math.abs(a.amount); });
   var total = rows.reduce(function(t, r){ return t + r.amount; }, 0);
   return {rows: rows, total: total};
+}
+
+/* ================= شهادات من تصميمه =================
+   الرئيس بيصمّم شهادته بنفسه: اسم، مدة، فايدة (أو هامش فوق السوق)، طريقة
+   صرف، وحد أدنى. الطلب بيستجيب للسعر بصدق: أرخص من السوق بكتير = مفيش
+   بيع، أغلى بكتير = بيع كتير ودفع كتير. الشهادات اللي اتباعت بتكمل لحد
+   الاستحقاق حتى لو سحب الشهادة من البيع. */
+
+var CERT_LAUNCH_COST = 25000;        /* تجهيز وإعلان الشهادة — جنيه */
+var CERT_DEFAULT_MIN = 50000;
+
+function certDesigns(G){
+  if(!Array.isArray(G.certDesigns)) G.certDesigns = [];
+  return G.certDesigns;
+}
+function certDesignOf(G, key){
+  var out = null;
+  certDesigns(G).forEach(function(d){ if(d.key === key) out = d; });
+  return out;
+}
+function certDraft(G){
+  if(!G.certDraft || typeof G.certDraft !== 'object'){
+    G.certDraft = {name: '', months: 12, mode: 'fixed', rate: 0.145, margin: 0.015, pay: 'maturity', minP: CERT_DEFAULT_MIN};
+  }
+  return G.certDraft;
+}
+/* سعر الشهادة: ثابتة = الرقم اللي كتبه، متغيرة = السوق + الهامش */
+function certRateOf(G, d){
+  if(!d) return 0;
+  return d.mode === 'variable' ? Math.round((MARKET_DEPOSIT + d.margin) * 10000) / 10000 : d.rate;
+}
+/* الطلب: كل ما تغلّي، الناس تيجي أكتر — بحدود. أرخص من السوق بـ١٠٪
+   بيبيع خُمس اللي السوق بيبيعه، وأغلى بـ١٠٪ بيبيع الضعف تقريباً */
+function certDemandPull(G, rate){
+  var mk = MARKET_DEPOSIT || 0.13;
+  var p = 1 + 8 * (rate - mk) / mk;
+  return Math.max(0.02, Math.min(3, p));
+}
+/* كام هتبيع في الشهر: بنفس منطق الفرع بالظبط — يوم شغل واحد لكل فرع،
+   فرصة شهادة ٣٠٪، ومبلغ ٤٠٪ من يوم الودائع — ونصيبه من منيو الشهادات
+   بالوزن. الشهادات المدمجة منافسة حقيقية، مش ديكور. */
+function branchCertBase(G, b){
+  var demand = branchDemand(G, b) * (typeof economyDemand === 'function' ? economyDemand(G) : 1);
+  var lbook = 0, dbook = 0;
+  (G.loans || []).forEach(function(l){ if(l.branch === b.id) lbook += Math.max(0, l.left); });
+  (G.deposits || []).forEach(function(d){ if(d.branch === b.id) dbook += Math.max(0, d.principal); });
+  var ldr = dbook > 0 ? lbook / dbook : 1;
+  var guard = Math.max(0.25, Math.min(1, 0.4 + ldr * 0.6));
+  var pr = G.pricing || newPricing();
+  return MONEY.fromPounds(3000000) * demand * guard * depositPull(pr.deposit, G) *
+    (typeof rivalPressure === 'function' ? rivalPressure(G, 'deposit') : 1);
+}
+function certMonthVolume(G, d){
+  /* مش معادلة مكتوبة بإيد: بنشغّل نفس محرك الشهر على نسخة من البنك،
+     والشهادة محطوطة في المنيو — فالرقم اللي بيشوفه هو اللي هيحصله. */
+  var G2;
+  try { G2 = JSON.parse(JSON.stringify(G)); } catch(e){ return 0; }
+  G2.history = true;
+  if(!Array.isArray(G2.certDesigns)) G2.certDesigns = [];
+  var key = '__draft__';
+  G2.certDesigns.push({key: key, name: 'draft', nameEn: 'draft', months: d.months, mode: d.mode,
+    rate: certRateOf(G, d), margin: d.margin, pay: d.pay, minP: d.minP, launchedAt: 0, withdrawn: false});
+  var SPAN = TIME.DAYS_PER_MONTH * 3;      /* ٣ شهور: تقدير أقل تقلباً من شهر واحد */
+  try {
+    for(var i = 0; i < SPAN; i++){
+      G2.clock.simMinute += TIME.MINUTES_PER_DAY;
+      dayFlow(G2);
+    }
+  } catch(e){ return 0; }
+  var total = 0;
+  (G2.deposits || []).forEach(function(x){ if(x.product === key) total += x.principal; });
+  return Math.round(total / 3);
+}
+/* مواصفات أي شهادة: المدمجة أو اللي هو صمّمها */
+function certSpec(G, key){
+  var i;
+  for(i = 0; i < CERTIFICATES.length; i++){
+    if(CERTIFICATES[i].key !== key) continue;
+    var c = CERTIFICATES[i];
+    return {key: c.key, ar: c.ar, en: c.en, months: c.months, mode: c.mode, pay: c.pay,
+            minP: c.minP, spread: c.spread, builtin: true};
+  }
+  var d = certDesignOf(G, key);
+  if(!d) return null;
+  return {key: d.key, ar: d.name, en: d.nameEn || d.name, months: d.months, mode: d.mode, pay: d.pay,
+          minP: d.minP, rate: certRateOf(G, d), margin: d.margin, builtin: false, withdrawn: !!d.withdrawn};
+}
+/* منيو الشهادات اللي الفرع بيبيع منها: المدمجة + تصاميمه اللي لسه بتتباع */
+function certMenu(G){
+  var menu = [];
+  var pr = G.pricing || newPricing();
+  CERTIFICATES.forEach(function(c){
+    menu.push({key: c.key, rate: Math.max(0, productRate(pr.deposit, c.spread)), minP: c.minP});
+  });
+  certDesigns(G).forEach(function(d){
+    if(d.withdrawn) return;
+    menu.push({key: d.key, rate: certRateOf(G, d), minP: d.minP});
+  });
+  return menu;
+}
+/* اختيار بالوزن: الشهادة اللي سعرها أحسن بتاخد نصيب أكبر من الطلب */
+function pickCert(G, rng){
+  var menu = certMenu(G);
+  var total = 0;
+  menu.forEach(function(m){ m.w = certDemandPull(G, m.rate); total += m.w; });
+  if(!menu.length || total <= 0) return null;
+  var r = rng.next() * total;
+  for(var i = 0; i < menu.length; i++){ r -= menu[i].w; if(r <= 0) return menu[i].key; }
+  return menu[menu.length - 1].key;
+}
+function launchCertDesign(G){
+  var d = certDraft(G);
+  var name = String(d.name || '').trim();
+  var months = Math.round(d.months || 0);
+  var rate = certRateOf(G, d);
+  var minP = Math.round(d.minP || 0);
+  if(months < 1 || months > 60) return {ok: false, why: 'months'};
+  if(rate < 0.02 || rate > 0.30) return {ok: false, why: 'rate'};
+  if(minP < 1000 || minP > 5000000) return {ok: false, why: 'min'};
+  var cost = MONEY.fromPounds(CERT_LAUNCH_COST);
+  if(bal(G.journal, 'cash') < cost) return {ok: false, why: 'cash', need: cost};
+  if(!G.seq.cert) G.seq.cert = 0;
+  var key = 'cc' + (++G.seq.cert);
+  post(G.journal, 'تجهيز شهادة — ' + (name || 'شهادتي'), [
+    {a: 'opex', d: cost}, {a: 'cash', c: cost}
+  ], {at: G.clock.simMinute, prod: key});
+  certDesigns(G).push({
+    key: key, name: name || ('شهادتي ' + G.seq.cert), nameEn: name || ('My certificate ' + G.seq.cert),
+    months: months, mode: d.mode, rate: Math.round(rate * 10000) / 10000,
+    margin: d.margin, pay: d.pay, minP: minP, launchedAt: G.clock.simMinute, withdrawnAt: null
+  });
+  G.certDraft = {name: '', months: 12, mode: 'fixed', rate: 0.145, margin: 0.015, pay: 'maturity', minP: CERT_DEFAULT_MIN};
+  return {ok: true, key: key, cost: cost};
+}
+/* سحب الشهادة من البيع: اللي اتشرى بيكمل، بس مفيش بيع جديد */
+function withdrawCertDesign(G, key){
+  var d = certDesignOf(G, key);
+  if(!d || d.withdrawn) return {ok: false, why: 'gone'};
+  d.withdrawn = true;
+  d.withdrawnAt = G.clock.simMinute;
+  return {ok: true, open: certsOf(G).filter(function(x){ return x.product === key; }).length};
+}
+
+/* معاينة قبل الإطلاق: التكلفة، الدخل، والطلب */
+function certPreview(G, dd){
+  var d = dd || certDraft(G);
+  var rate = certRateOf(G, d);
+  var vol = certMonthVolume(G, d);
+  var bill = Math.round(vol * rate / 12);
+  var ftp = Math.round(vol * ftpRateFor(d.months, 'cert') / 12);
+  var pull = certDemandPull(G, rate);
+  return {rate: rate, vol: vol, bill: bill, ftp: ftp, net: ftp - bill, pull: pull,
+          market: MARKET_DEPOSIT, months: d.months, pay: d.pay, minP: d.minP};
 }
 
 /* ==== js/cards.js ==== */
@@ -5816,7 +6064,7 @@ function triggerRun(G, fraction, why){
     if(paid > 0){
       post(G.journal, 'سحب جماعي — ' + d.customer, [
         {a: 'deposits', d: paid}, {a: 'cash', c: paid}
-      ], {at: G.clock.simMinute, branch: d.branch});
+      ], {at: G.clock.simMinute, branch: d.branch, prod: d.product || null});
       pulled += paid;
       d.principal -= paid;
     }
@@ -9758,7 +10006,7 @@ function prodSheet(key){
   var list = prodPL(G, w.from, w.to);
   var p = null;
   list.forEach(function(r){ if(r.key === key) p = r; });
-  var info = prodInfo(key);
+  var info = prodInfo(key, G);
   var en = G.lang === 'en';
   if(!p){
     p = {key: key, income: 0, expense: 0, ftp: 0, net: 0, ext: 0, lines: {},
@@ -9792,6 +10040,106 @@ function prodSheet(key){
   sellSheetPlace();
   document.addEventListener('click', whyOutside, true);
 }
+
+/* ================= مصمّم المنتجات =================
+   هو بيصمّم شهادته بنفسه: اسم، مدة، سعر، صرف، وحد أدنى. وقبل ما يطلقها
+   اللعبة بتجاوب على تلات أسئلة بأرقامه: هتكلّفه كام، هتجبله كام، ومين
+   هياخدها بالسعر ده. الشهادات المدمجة فضلت مرجع للمقارنة. */
+function certDraftStep(key, delta){
+  var d = certDraft(G);
+  if(key === 'months') d.months = Math.max(1, Math.min(60, Math.round(d.months + delta)));
+  else if(key === 'rate') d.rate = Math.max(0.02, Math.min(0.30, Math.round((d.rate + delta) * 1000) / 1000));
+  else if(key === 'margin') d.margin = Math.max(-0.06, Math.min(0.12, Math.round((d.margin + delta) * 1000) / 1000));
+  else if(key === 'minP') d.minP = Math.max(1000, Math.min(5000000, Math.round(d.minP + delta)));
+  saveNow(); render();
+}
+function certDraftSet(key, val){
+  var d = certDraft(G);
+  if(key === 'name') d.name = String(val || '').slice(0, 28);
+  else if(key === 'pay') d.pay = val;
+  else if(key === 'mode') d.mode = val;
+  saveNow();
+}
+function launchCert(){
+  var r = launchCertDesign(G);
+  if(!r.ok){
+    toast(G, r.why === 'cash' ? t(G, 'progNoCash') : t(G, 'certBad'));
+    return;
+  }
+  toast(G, t(G, 'certLaunched') + ' · ' + moneyShort(G, r.cost));
+  saveNow(); render(true);
+}
+function withdrawCert(key){
+  var r = withdrawCertDesign(G, key);
+  toast(G, r.ok ? t(G, 'certWithdrawn') : t(G, 'cannotNow'));
+  saveNow(); render(true);
+}
+function certStepper(G, label, key, step, text){
+  return '<div class="r"><span>' + esc(label) + '</span><b>' + esc(text) + '</b>' +
+    '<span class="btns" style="display:inline-flex;gap:4px;margin-inline-start:6px">' +
+    '<button class="btn mini-btn" onclick="certDraftStep(\'' + key + '\',' + (-step) + ')">−</button>' +
+    '<button class="btn mini-btn" onclick="certDraftStep(\'' + key + '\',' + step + ')">+</button></span></div>';
+}
+function certDesignerCard(G){
+  var d = certDraft(G);
+  var pv = certPreview(G);
+  var en = G.lang === 'en';
+  var varMode = d.mode === 'variable';
+  var h = '<div class="rows">' +
+    '<div class="r"><span>' + esc(t(G, 'certName')) + '</span>' +
+      '<input id="certName" type="text" maxlength="28" value="' + esc(d.name) + '" ' +
+      'oninput="certDraftSet(\'name\', this.value)" placeholder="' + esc(t(G, 'certNamePh')) + '" ' +
+      'style="flex:1;max-width:58%;background:#0e1a2c;border:1px solid var(--line);border-radius:8px;' +
+      'padding:6px 8px;color:var(--txt);font-size:12px"></div>' +
+    certStepper(G, t(G, 'certTerm'), 'months', 3, esc(iso(String(d.months))) + ' ' + esc(t(G, 'certMonths'))) +
+    '<div class="r"><span>' + esc(t(G, 'certKind')) + '</span><span class="btns" style="display:inline-flex;gap:4px">' +
+      '<button class="btn mini-btn ' + (!varMode ? 'gold' : '') + '" onclick="certDraftSet(\'mode\',\'fixed\')">' + esc(t(G, 'certFixed')) + '</button>' +
+      '<button class="btn mini-btn ' + (varMode ? 'gold' : '') + '" onclick="certDraftSet(\'mode\',\'variable\')">' + esc(t(G, 'certVar')) + '</button>' +
+    '</span></div>' +
+    (varMode
+      ? certStepper(G, t(G, 'certMargin'), 'margin', 0.005, esc(((d.margin * 100) >= 0 ? '+' : '') + (d.margin * 100).toFixed(1) + '%'))
+      : certStepper(G, t(G, 'certRate'), 'rate', 0.005, esc((d.rate * 100).toFixed(1) + '%'))) +
+    '<div class="r"><span>' + esc(t(G, 'certPay')) + '</span><span class="btns" style="display:inline-flex;gap:4px">' +
+      '<button class="btn mini-btn ' + (d.pay === 'monthly' ? 'gold' : '') + '" onclick="certDraftSet(\'pay\',\'monthly\')">' + esc(t(G, 'certMonthly')) + '</button>' +
+      '<button class="btn mini-btn ' + (d.pay !== 'monthly' ? 'gold' : '') + '" onclick="certDraftSet(\'pay\',\'maturity\')">' + esc(t(G, 'certAtMaturity')) + '</button>' +
+    '</span></div>' +
+    certStepper(G, t(G, 'certMin'), 'minP', 25000, esc(moneyShort(G, MONEY.fromPounds(d.minP)))) +
+  '</div>';
+
+  /* المعاينة: هتكلّفه كام، هتجبله كام، ومين هياخدها */
+  h += '<div class="rows" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">' +
+    '<div class="r"><span>' + esc(t(G, 'certPvRate')) + '</span><b class="gold">' + esc((pv.rate * 100).toFixed(1) + '%') +
+      ' <i class="muted">(' + esc(t(G, 'certMarket')) + ' ' + esc((pv.market * 100).toFixed(1) + '%)') + '</i></b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'certPvDemand')) + '</span><b class="' + (pv.pull >= 1 ? 'teal' : 'red') + '">' +
+      esc(Math.round(pv.pull * 100) + '%') + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'certPvVolume')) + '</span><b>' + esc(moneyShort(G, pv.vol)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'certPvBill')) + '</span><b class="red">' + esc(moneyShort(G, pv.bill)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'certPvValue')) + '</span><b class="teal">' + esc(moneyShort(G, pv.ftp)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodNet')) + '</span><b class="' + (pv.net >= 0 ? 'teal' : 'red') + '">' +
+      esc((pv.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(pv.net))) + ' ' + esc(t(G, 'progPerMonth')) + '</b></div>' +
+  '</div>' +
+  '<div class="mini" style="margin-top:6px">' + esc(t(G, 'certPvNote')) + '</div>' +
+  '<div class="btns" style="margin-top:8px"><button class="btn gold" onclick="launchCert()">' +
+    esc(t(G, 'certLaunch')) + ' · ' + esc(moneyShort(G, MONEY.fromPounds(CERT_LAUNCH_COST))) + '</button></div>';
+
+  /* اللي هو صمّمه وشغال */
+  var mine = certDesigns(G);
+  if(mine.length){
+    h += '<div class="rows" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">';
+    mine.forEach(function(x){
+      var open = certsOf(G).filter(function(c){ return c.product === x.key; });
+      var vol = open.reduce(function(t, c){ return t + c.principal; }, 0);
+      h += '<div class="r"><span>' + esc(x.name) + ' · ' + esc(iso(String(x.months))) + ' ' + esc(t(G, 'certMonths')) +
+        ' · ' + esc((certRateOf(G, x) * 100).toFixed(1) + '%') + (x.withdrawnAt ? ' · ' + esc(t(G, 'certOff')) : '') +
+        '<i class="muted">' + esc(iso(String(open.length))) + ' ' + esc(t(G, 'prodUnits')) + ' · ' + esc(moneyShort(G, vol)) + '</i></span>' +
+        '<b>' + (x.withdrawnAt ? '' : '<button class="btn mini-btn" onclick="withdrawCert(\'' + x.key + '\')">' +
+          esc(t(G, 'certWithdraw')) + '</button>') + '</b></div>';
+    });
+    h += '</div>';
+  }
+  return card(t(G, 'certDesigner'), h);
+}
+
 function viewProducts(G){
   var tech = techBlock(G);
   var pr = G.pricing || newPricing();
@@ -9805,6 +10153,7 @@ function viewProducts(G){
   '</div>';
   var w0 = prodWindow(G);
   var ftpNet = -prodPL(G, w0.from, w0.to).reduce(function(t, r){ return t + r.ftp; }, 0);
+  h += certDesignerCard(G);
   h += productEconomyCard(G);
   h += bankLinesCard(G, ftpNet);
   if(STAGE >= 2) h += cardsCard(G);
