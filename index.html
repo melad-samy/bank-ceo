@@ -259,7 +259,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-certsfix3", at: "bank-ceo-certsfix3 · 29 Dec 19:10", stage: 3};
+var BUILD = {name: "bank-ceo-carddesigner", at: "bank-ceo-carddesigner · 29 Dec 19:10", stage: 3};
 var BUILD_STAGE = 3;
 /* ==== js/money.js ==== */
 'use strict';
@@ -910,6 +910,13 @@ var I18N = {
     ifNothing: 'لو مردتش', daysPassed: 'أيام عدّت', interestIn: 'فوايد قروض دخلت', interestOut: 'فوايد ودائع اتدفعت',
     payrollPaid: 'مرتبات اتدفعت', instalmentsIn: 'أقساط اتحصّلت', waiting: 'قرارات مستنياك',
     minutes: 'دقيقة لعبة', settings: 'الإعدادات', save: 'الحفظ',
+    cardDesigner: 'كارت بتصميمك', cardNamePh: 'مثلاً: كارت النيل بلس', cardKind: 'نوع الكارت',
+    cardPurchase: 'مشتريات', cardCredit: 'ائتمان', cardInstall: 'تقسيط',
+    cardAnnual: 'الرسوم السنوية', perYear: 'في السنة', cardService: 'مصروف الخدمة',
+    cardLimit: 'السقف', cardRate: 'الفايدة', cardMinPay: 'الحد الأدنى للسداد',
+    cardInterchange: 'عمولة التاجر', cardFraud: 'نسبة الاحتيال',
+    cardPvIssued: 'متوقع كروت جديدة في الشهر', cardPvNpl: 'كروت متعثرة في المحاكاة',
+    cardLaunched: 'الكارت اشتغل', pvEstimated: 'تقدير — المحاكاة مش شغالة دلوقتي',
     certDesigner: 'شهادة بتصميمك', certName: 'الاسم', certNamePh: 'مثلاً: شهادة المستقبل',
     certTerm: 'المدة', certMonths: 'شهر', certKind: 'نوع الفايدة', certFixed: 'ثابتة', certVar: 'متغيرة',
     certRate: 'الفايدة', certMargin: 'هامش فوق السوق', certPay: 'الصرف', certMonthly: 'كل شهر', certAtMaturity: 'مع الاستحقاق',
@@ -1071,6 +1078,13 @@ var I18N = {
     ifNothing: 'If you do nothing', daysPassed: 'Days passed', interestIn: 'Loan interest earned', interestOut: 'Deposit interest paid',
     payrollPaid: 'Payroll paid', instalmentsIn: 'Instalments collected', waiting: 'Decisions waiting',
     minutes: 'game minutes', settings: 'Settings', save: 'Save',
+    cardDesigner: 'Design your card', cardNamePh: 'e.g. Nile Plus card', cardKind: 'Card type',
+    cardPurchase: 'Purchase', cardCredit: 'Credit', cardInstall: 'Instalment',
+    cardAnnual: 'Annual fee', perYear: 'per year', cardService: 'Service cost',
+    cardLimit: 'Limit', cardRate: 'Interest', cardMinPay: 'Minimum payment',
+    cardInterchange: 'Merchant interchange', cardFraud: 'Fraud share',
+    cardPvIssued: 'New cards per month', cardPvNpl: 'Cards in default (simulation)',
+    cardLaunched: 'Card launched', pvEstimated: 'Estimate — the simulation could not run',
     certDesigner: 'Design your certificate', certName: 'Name', certNamePh: 'e.g. Future certificate',
     certTerm: 'Term', certMonths: 'months', certKind: 'Rate type', certFixed: 'Fixed', certVar: 'Variable',
     certRate: 'Rate', certMargin: 'Margin over market', certPay: 'Payout', certMonthly: 'Monthly', certAtMaturity: 'At maturity',
@@ -3620,6 +3634,7 @@ function accrueAll(G){
   accrueLoans(G);
   G.deposits.forEach(function(d){
     if(d.kind === 'cert') return;   /* الشهادات بتستحق في مسارها — ما تتعدّش مرتين */
+    if(d.kind === 'program') return; /* فلوت البرامج فايدته بتتحمل في programsMonth — مش هنا */
     if(d.lastAccrual != null && at - d.lastAccrual < TIME.MINUTES_PER_DAY) return;
     /* فايدة شهرية بتستحق كل يوم بمقدار ١/٣٠ منها — معدل سنوي ÷ ١٢ ÷ ٣٠ */
     var due = Math.round(d.principal * (d.rate / 12 / TIME.DAYS_PER_MONTH));
@@ -3825,6 +3840,10 @@ function productKind(key, G){
     for(i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key) return 'program';
   }
   if(G && certDesignOf(G, key)) return 'cert';
+  if(G && typeof cardDesignOf === 'function'){
+    var cd = cardDesignOf(G, key);
+    if(cd) return cd.kind;
+  }
   return 'other';
 }
 function prodInfo(key, G){
@@ -3843,6 +3862,15 @@ function prodInfo(key, G){
     for(i = 0; i < PROGRAMS.length; i++) if(PROGRAMS[i].key === key){ p = PROGRAMS[i];
       return {key: key, kind: 'program', ar: p.ar, en: p.en, note: p.note}; }
   }
+  if(G && typeof cardDesignOf === 'function'){
+    var kd = cardDesignOf(G, key);
+    if(kd){
+      return {key: key, kind: kd.kind, ar: kd.name, en: kd.nameEn || kd.name,
+        note: (G.lang === 'en' ? 'annual ' + kd.annualP + ' · ' : 'سنوي ' + kd.annualP + ' · ') +
+          (kd.kind === 'purchase' ? (G.lang === 'en' ? 'interchange ' : 'عمولة ') + (kd.interchange * 100).toFixed(1) + '%'
+            : (G.lang === 'en' ? 'rate ' : 'فايدة ') + (kd.rate * 100).toFixed(1) + '%')};
+    }
+  }
   var cd = G ? certDesignOf(G, key) : null;
   if(cd){
     return {key: key, kind: 'cert', ar: cd.name, en: cd.nameEn || cd.name,
@@ -3857,7 +3885,7 @@ function productUnits(G, key){
   if(k === 'deposit') n = (G.deposits || []).filter(function(d){ return d.product === key && d.kind !== 'cert' && d.principal > 0; }).length;
   else if(k === 'cert') n = certsOf(G).filter(function(d){ return d.product === key; }).length;
   else if(k === 'loan') n = (G.loans || []).filter(function(l){ return l.product === key && l.left > 0; }).length;
-  else if(k === 'purchase' || k === 'credit') n = cardsOf(G).filter(function(c){ return c.product === key; }).length;
+  else if(k === 'purchase' || k === 'credit' || k === 'install') n = cardsOf(G).filter(function(c){ return c.product === key; }).length;
   else if(k === 'program') n = (ensurePrograms(G)[key] || {}).units || 0;
   return n;
 }
@@ -3866,7 +3894,7 @@ function productVolume(G, key){
   if(k === 'deposit' || k === 'cert') v = (G.deposits || []).reduce(function(t, d){
     return t + (d.product === key && (k === 'cert' ? d.kind === 'cert' : d.kind !== 'cert') ? Math.max(0, d.principal) : 0); }, 0);
   else if(k === 'loan') v = (G.loans || []).reduce(function(t, l){ return t + (l.product === key ? Math.max(0, l.left) : 0); }, 0);
-  else if(k === 'credit') v = cardsOf(G).reduce(function(t, c){ return t + (c.product === key ? Math.max(0, c.balance) : 0); }, 0);
+  else if(k === 'credit' || k === 'install') v = cardsOf(G).reduce(function(t, c){ return t + (c.product === key ? Math.max(0, c.balance) : 0); }, 0);
   else if(k === 'purchase') v = cardsOf(G).reduce(function(t, c){ return t + (c.product === key ? cardFloatOf(G, c) : 0); }, 0);
   else if(k === 'program'){
     var st = ensurePrograms(G)[key];
@@ -3970,7 +3998,7 @@ function prodPL(G, from, to){
     var rate = (kind === 'cert') ? ftpRateFor(certMonthsOf(G, k), 'cert')
       : (kind === 'loan' ? ftpRateFor(productTermMonths(k, G), 'loan') : ftpRateFor(0, 'deposit'));
     var v = Math.round(ftpBase(k, cur) * rate * m / 12);
-    if(kind === 'loan' || kind === 'credit') row(k).ftp -= v;
+    if(kind === 'loan' || kind === 'credit' || kind === 'install') row(k).ftp -= v;
     else row(k).ftp += v;
   }
   (G.deposits || []).forEach(function(d){
@@ -4239,10 +4267,6 @@ var CARD_NPL_AFTER = 2;                    /* شهرين متأخرين = متع
 var CARD_WRITE_OFF_AFTER = 4;              /* ٤ شهور = شطب */
 var CARD_PROVISION = 0.50;
 
-function cardProduct(key){
-  for(var i = 0; i < CARD_PRODUCTS.length; i++) if(CARD_PRODUCTS[i].key === key) return CARD_PRODUCTS[i];
-  return null;
-}
 function cardsOf(G){ return (G && G.cards) || []; }
 function cardsAtBranch(G, branchId){
   return cardsOf(G).filter(function(c){ return c.branch === branchId; }).length;
@@ -4252,13 +4276,18 @@ function cardFloatOf(G, c){
   var dep = null;
   (G.deposits || []).forEach(function(d){ if(d.id === c.depId) dep = d; });
   if(!dep) return 0;
-  var p = cardProduct(c.product);
+  var p = cardProduct(c.product, G);
   var cap = p && p.floatCapP ? MONEY.fromPounds(p.floatCapP) : MONEY.fromPounds(250000);
   return Math.min(Math.round(dep.principal * 0.6), cap);
 }
 /* إصدار كارت: العميل بيدفع رسوم الإصدار، وبنجهّز له حساب لو مش عنده */
 function issueCard(G, b, rng){
-  var p = CARD_PRODUCTS[rng.int(0, CARD_PRODUCTS.length - 1)];
+  var menu = cardMenu(G);
+  var total = 0;
+  menu.forEach(function(m){ total += m.w; });
+  var pick = rng.next() * total, chosen = menu[menu.length - 1].key;
+  for(var mi = 0; mi < menu.length; mi++){ pick -= menu[mi].w; if(pick <= 0){ chosen = menu[mi].key; break; } }
+  var p = cardProduct(chosen, G);
   var cust = CUSTOMERS[rng.int(0, CUSTOMERS.length - 1)];
   /* حساب مرتبط: حساب العميل لو موجود، وإلا حساب جاري جديد بفلوسه */
   var dep = null;
@@ -4316,7 +4345,7 @@ function cardsMonth(G){
   var out = {fees: 0, interest: 0, cost: 0, losses: 0};
   var rng = newRng((G.seed * 53 + Math.floor(at / TIME.MINUTES_PER_DAY) + 4241) >>> 0);
   (G.cards || []).forEach(function(c){
-    var p = cardProduct(c.product);
+    var p = cardProduct(c.product, G);
     if(!p) return;
     var months = Math.floor((at - (c.openedAt || 0)) / (CARD_MONTH * TIME.MINUTES_PER_DAY));
     /* 1. الرسوم السنوية: مرة كل ١٢ شهر من الإصدار */
@@ -4427,7 +4456,7 @@ function cardsMonth(G){
 function writeOffCard(G, c){
   var amt = Math.min(c.balance, Math.max(0, bal(G.journal, 'cardAllow')));
   var rest = c.balance - amt;
-  var p = cardProduct(c.product);
+  var p = cardProduct(c.product, G);
   if(amt > 0){
     post(G.journal, 'شطب بطاقة ' + c.customer, [
       {a: 'cardAllow', d: amt}, {a: 'cardRecv', c: amt}
@@ -4457,7 +4486,7 @@ function cardsWriteOffDue(G){
 function cardBook(G){
   var out = {count: 0, credit: 0, purchase: 0, float: 0, balance: 0, npl: 0};
   (G.cards || []).forEach(function(c){
-    var p = cardProduct(c.product);
+    var p = cardProduct(c.product, G);
     out.count++;
     if(p && p.kind === 'credit'){ out.credit++; out.balance += Math.max(0, c.balance); }
     else out.purchase++;
@@ -4465,6 +4494,134 @@ function cardBook(G){
     out.float += cardFloatOf(G, c);
   });
   return out;
+}
+
+/* ================= كروت بتصميمه =================
+   هو بيصمّم الكارت: نوعه، رسومه، سقفه، فايدته، عمولته، واحتياله. والطلب
+   بيستجيب للسعر: كارت ببلاش ورسوم عالية بيبيع، ورسوم تقيلة على عميل
+   ضعيف مابتجيبش حد. */
+var CARD_LAUNCH_COST = 40000;
+var CARD_KINDS = ['purchase', 'credit', 'install'];
+
+function cardDesigns(G){
+  if(!Array.isArray(G.cardDesigns)) G.cardDesigns = [];
+  return G.cardDesigns;
+}
+function cardDesignOf(G, key){
+  var out = null;
+  cardDesigns(G).forEach(function(d){ if(d.key === key) out = d; });
+  return out;
+}
+function cardDraft(G){
+  if(!G.cardDraft || typeof G.cardDraft !== 'object'){
+    G.cardDraft = {name: '', kind: 'credit', annualP: 900, serviceP: 12, limitP: 150000,
+                   rate: 0.28, minPay: 0.05, interchange: 0.012, fraud: 0.0015};
+  }
+  return G.cardDraft;
+}
+/* منتج كارت موحّد: المدمج أو اللي هو صمّمه */
+function cardProduct(key, G){
+  var i;
+  for(i = 0; i < CARD_PRODUCTS.length; i++) if(CARD_PRODUCTS[i].key === key) return CARD_PRODUCTS[i];
+  var d = G ? cardDesignOf(G, key) : null;
+  if(!d) return null;
+  return {key: d.key, kind: d.kind, ar: d.name, en: d.nameEn || d.name,
+    issueP: 0, annualP: d.annualP, costP: d.kind === 'credit' ? 150 : 120,
+    interchange: d.interchange, spendShare: 0.35, fraud: d.fraud, serviceP: d.serviceP,
+    floatCapP: 400000, limitP: d.kind === 'purchase' ? 0 : d.limitP,
+    rate: d.rate, minPay: d.minPay, spendRate: 0.02, missChance: 0.05,
+    custom: true, note: ''};
+}
+/* منيو الكروت اللي الفرع بيصدر منها */
+function cardMenu(G){
+  var menu = [];
+  CARD_PRODUCTS.forEach(function(p){ menu.push({key: p.key, w: 1}); });
+  cardDesigns(G).forEach(function(d){ if(!d.withdrawn) menu.push({key: d.key, w: cardDesignPull(G, d)}); });
+  return menu;
+}
+/* الطلب على تصميمه: رسوم سنوية أرخص = كروت أكتر */
+function cardDesignPull(G, d){
+  var ref = 900;                        /* الرسوم السنوية المرجعية للسوق */
+  var p = 1 + 3 * (ref - (d.annualP || 0)) / ref;
+  return Math.max(0.05, Math.min(3, p));
+}
+function launchCardDesign(G){
+  var d = cardDraft(G);
+  var name = String(d.name || '').trim();
+  if(CARD_KINDS.indexOf(d.kind) < 0) return {ok: false, why: 'kind'};
+  if(!(d.annualP >= 0 && d.annualP <= 20000)) return {ok: false, why: 'annual'};
+  if(!(d.serviceP >= 0 && d.serviceP <= 500)) return {ok: false, why: 'service'};
+  if(d.kind !== 'purchase'){
+    if(!(d.limitP >= 10000 && d.limitP <= 2000000)) return {ok: false, why: 'limit'};
+    if(!(d.rate >= 0.05 && d.rate <= 0.60)) return {ok: false, why: 'rate'};
+    if(!(d.minPay >= 0.02 && d.minPay <= 0.5)) return {ok: false, why: 'minPay'};
+  }
+  var cost = MONEY.fromPounds(CARD_LAUNCH_COST);
+  if(bal(G.journal, 'cash') < cost) return {ok: false, why: 'cash', need: cost};
+  if(!G.seq.card) G.seq.card = 0;
+  if(!G.seq.cardDesign) G.seq.cardDesign = 0;
+  var key = 'cd' + (++G.seq.cardDesign);
+  post(G.journal, 'تجهيز كارت — ' + (name || 'كارتي'), [
+    {a: 'opex', d: cost}, {a: 'cash', c: cost}
+  ], {at: G.clock.simMinute, prod: key});
+  cardDesigns(G).push({key: key, name: name || ('كارتي ' + G.seq.cardDesign),
+    nameEn: name || ('My card ' + G.seq.cardDesign), kind: d.kind, annualP: d.annualP,
+    serviceP: d.serviceP, limitP: d.limitP, rate: d.rate, minPay: d.minPay,
+    interchange: d.interchange, fraud: d.fraud, launchedAt: G.clock.simMinute, withdrawn: false});
+  G.cardDraft = null;
+  return {ok: true, key: key, cost: cost};
+}
+function withdrawCardDesign(G, key){
+  var d = cardDesignOf(G, key);
+  if(!d || d.withdrawn) return {ok: false, why: 'gone'};
+  d.withdrawn = true;
+  return {ok: true, open: cardsOf(G).filter(function(c){ return c.product === key; }).length};
+}
+/* المعاينة: محرك حقيقي على نسخة من البنك، ٦ شهور */
+function cardDesignPreview(G, dd){
+  var d = dd || cardDraft(G);
+  var G2;
+  try { G2 = JSON.parse(JSON.stringify(G)); } catch(e){ return cardEstimate(G, d, false); }
+  G2.history = true;
+  if(!Array.isArray(G2.cardDesigns)) G2.cardDesigns = [];
+  var key = '__cdraft__';
+  G2.cardDesigns.push({key: key, name: 'd', nameEn: 'd', kind: d.kind, annualP: d.annualP,
+    serviceP: d.serviceP, limitP: d.limitP, rate: d.rate, minPay: d.minPay,
+    interchange: d.interchange, fraud: d.fraud, launchedAt: 0, withdrawn: false});
+  var SPAN = TIME.DAYS_PER_MONTH * 12;   /* سنة: الإصدار بالقطّارة، فالشهر الواحد بيضلّل */
+  try {
+    for(var i = 0; i < SPAN; i++){
+      G2.clock.simMinute += TIME.MINUTES_PER_DAY;
+      dayFlow(G2);
+      if((i + 1) % TIME.DAYS_PER_MONTH === 0) cardsMonth(G2);
+    }
+  } catch(e){ return cardEstimate(G, d, false); }
+  var months = SPAN / TIME.DAYS_PER_MONTH;
+  var issued = G2.cards.filter(function(c){ return c.product === key; }).length;
+  var from = G2.clock.simMinute - SPAN * TIME.MINUTES_PER_DAY;
+  var rows = prodPL(G2, from, G2.clock.simMinute);
+  var r = null;
+  rows.forEach(function(x){ if(x.key === key) r = x; });
+  if(!r){
+    /* المحاكاة جرت ومفيش كارت اتباع بالسعر ده — ده صفر حقيقي مش تقدير */
+    return {measured: true, issued: Math.round(issued / months * 10) / 10, income: 0, expense: 0,
+      cost: 0, ftp: 0, net: 0, npl: 0, volume: 0, none: !issued};
+  }
+  var out = {measured: true, issued: Math.round(issued / months * 10) / 10,
+    income: Math.round(r.income / months), cost: Math.round(r.expense / months),
+    ftp: Math.round(r.ftp / months), net: Math.round(r.net / months),
+    npl: G2.cards.filter(function(c){ return c.product === key && c.status === 'npl'; }).length,
+    volume: r.volume};
+  return out;
+}
+/* تقدير يدوي لو المحاكاة وقعت — بيقول إنه تقدير */
+function cardEstimate(G, d, measured){
+  var perMonth = Math.max(0.2, Math.round(6 * cardDesignPull(G, d) * 10) / 10);
+  var credit = d.kind !== 'purchase';
+  var income = Math.round(perMonth * (MONEY.fromPounds(d.annualP) / 12 +
+    (credit ? MONEY.pct(MONEY.fromPounds(d.limitP) * 0.4, d.rate / 12) : MONEY.pct(MONEY.fromPounds(400000) * 0.35, d.interchange))));
+  var cost = Math.round(perMonth * (MONEY.fromPounds(d.serviceP) + (credit ? 0 : MONEY.pct(MONEY.fromPounds(400000) * 0.35, d.fraud))));
+  return {measured: !!measured, issued: perMonth, income: income, cost: cost, ftp: 0, net: income - cost, npl: 0, volume: 0};
 }
 
 /* ==== js/programs.js ==== */
@@ -4641,16 +4798,7 @@ function programsMonth(G){
       ], {at: at, prod: p.key});
       out.cost += cost;
     }
-    /* 4. فلوت: بيتظبط على قد الوحدات، والفايدة عليه بتتحمل على البرنامج */
-    var principal = programFloat(G, p, s);
-    var floatCost = MONEY.pct(principal, p.floatRate / 12);
-    if(floatCost > 0){
-      post(G.journal, 'فايدة فلوت ' + (G.lang === 'en' ? p.en : p.ar), [
-        {a: 'intExpense', d: floatCost}, {a: 'cash', c: floatCost}
-      ], {at: at, prod: p.key});
-      out.cost += floatCost;
-    }
-    /* 5. النمو: كل وحدة جديدة بتتكلف كاش — لو الخزنة مش سامحة، البرنامج بيقف مكانه */
+    /* 4. النمو: كل وحدة جديدة بتتكلف كاش — لو الخزنة مش سامحة، البرنامج بيقف مكانه */
     var cap = p.capPerBranch * Math.max(1, (G.branches || []).length);
     if(s.units < cap){
       var add = Math.max(1, Math.round(s.units * p.growth));
@@ -4659,6 +4807,15 @@ function programsMonth(G){
       if(bal(G.journal, 'cash') > growCost + MONEY.fromPounds(1000000)){
         programSpend(G, p, add, s);
       }
+    }
+    /* 5. فلوت: بيتظبط على قد الوحدات، والفايدة عليه بتتحمل على البرنامج */
+    var principal = programFloat(G, p, s);
+    var floatCost = MONEY.pct(principal, p.floatRate / 12);
+    if(floatCost > 0){
+      post(G.journal, 'فايدة فلوت ' + (G.lang === 'en' ? p.en : p.ar), [
+        {a: 'intExpense', d: floatCost}, {a: 'cash', c: floatCost}
+      ], {at: at, prod: p.key});
+      out.cost += floatCost;
     }
   });
   return out;
@@ -10163,6 +10320,90 @@ function certDesignerCard(G){
   return card(t(G, 'certDesigner'), h);
 }
 
+
+/* ================= مصمّم الكروت =================
+   نفس شكل مصمّم الشهادات: هو بيحدد النوع والرسوم والسقف والفايدة،
+   والمعاينة بتشغّل المحرك على نسخة من البنك ٦ شهور وترجّع أرقام حقيقية. */
+function cardDraftStep(key, delta){
+  var d = cardDraft(G);
+  if(key === 'annualP') d.annualP = Math.max(0, Math.min(20000, d.annualP + delta));
+  else if(key === 'serviceP') d.serviceP = Math.max(0, Math.min(500, d.serviceP + delta));
+  else if(key === 'limitP') d.limitP = Math.max(10000, Math.min(2000000, d.limitP + delta));
+  else if(key === 'rate') d.rate = Math.max(0.05, Math.min(0.60, Math.round((d.rate + delta) * 1000) / 1000));
+  else if(key === 'minPay') d.minPay = Math.max(0.02, Math.min(0.5, Math.round((d.minPay + delta) * 1000) / 1000));
+  else if(key === 'interchange') d.interchange = Math.max(0.002, Math.min(0.05, Math.round((d.interchange + delta) * 10000) / 10000));
+  else if(key === 'fraud') d.fraud = Math.max(0, Math.min(0.02, Math.round((d.fraud + delta) * 10000) / 10000));
+  saveNow(); render();
+}
+function cardDraftSet(key, val){
+  var d = cardDraft(G);
+  if(key === 'name') d.name = String(val || '').slice(0, 26);
+  else d[key] = val;
+  saveNow();
+}
+function launchCard(){
+  var r = launchCardDesign(G);
+  if(!r.ok){ toast(G, r.why === 'cash' ? t(G, 'progNoCash') : t(G, 'certBad')); return; }
+  toast(G, t(G, 'cardLaunched') + ' · ' + moneyShort(G, r.cost));
+  saveNow(); render(true);
+}
+function withdrawCard(key){
+  var r = withdrawCardDesign(G, key);
+  toast(G, r.ok ? t(G, 'certWithdrawn') : t(G, 'cannotNow'));
+  saveNow(); render(true);
+}
+function cardDesignerCard(G){
+  var d = cardDraft(G);
+  var pv = cardDesignPreview(G, d);
+  var en = G.lang === 'en';
+  var credit = d.kind !== 'purchase';
+  var h = '<div class="rows">' +
+    '<div class="r"><span>' + esc(t(G, 'certName')) + '</span>' +
+      '<input id="cardName" type="text" maxlength="26" value="' + esc(d.name) + '" ' +
+      'oninput="cardDraftSet(\'name\', this.value)" placeholder="' + esc(t(G, 'cardNamePh')) + '" ' +
+      'style="flex:1;max-width:58%;background:#0e1a2c;border:1px solid var(--line);border-radius:8px;' +
+      'padding:6px 8px;color:var(--txt);font-size:12px"></div>' +
+    '<div class="r"><span>' + esc(t(G, 'cardKind')) + '</span><span class="btns" style="display:inline-flex;gap:4px">' +
+      '<button class="btn mini-btn ' + (d.kind === 'purchase' ? 'gold' : '') + '" onclick="cardDraftSet(\'kind\',\'purchase\')">' + esc(t(G, 'cardPurchase')) + '</button>' +
+      '<button class="btn mini-btn ' + (d.kind === 'credit' ? 'gold' : '') + '" onclick="cardDraftSet(\'kind\',\'credit\')">' + esc(t(G, 'cardCredit')) + '</button>' +
+      '<button class="btn mini-btn ' + (d.kind === 'install' ? 'gold' : '') + '" onclick="cardDraftSet(\'kind\',\'install\')">' + esc(t(G, 'cardInstall')) + '</button>' +
+    '</span></div>' +
+    certStepper(G, t(G, 'cardAnnual'), 'annualP', 100, esc(iso(String(d.annualP))) + ' ' + esc(t(G, 'perYear'))) +
+    certStepper(G, t(G, 'cardService'), 'serviceP', 2, esc(iso(String(d.serviceP))) + ' ' + esc(t(G, 'progPerMonth'))) +
+    (credit
+      ? certStepper(G, t(G, 'cardLimit'), 'limitP', 25000, esc(moneyShort(G, MONEY.fromPounds(d.limitP)))) +
+        certStepper(G, t(G, 'cardRate'), 'rate', 0.01, esc((d.rate * 100).toFixed(1) + '%')) +
+        certStepper(G, t(G, 'cardMinPay'), 'minPay', 0.01, esc((d.minPay * 100).toFixed(0) + '%'))
+      : certStepper(G, t(G, 'cardInterchange'), 'interchange', 0.001, esc((d.interchange * 100).toFixed(1) + '%')) +
+        certStepper(G, t(G, 'cardFraud'), 'fraud', 0.0005, esc((d.fraud * 100).toFixed(2) + '%'))) +
+  '</div>';
+  h += '<div class="rows" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">' +
+    '<div class="r"><span>' + esc(t(G, 'cardPvIssued')) + '</span><b>' + esc(iso(String(pv.issued))) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodIncome')) + '</span><b class="teal">' + esc(moneyShort(G, pv.income)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodCost')) + '</span><b class="red">' + esc(moneyShort(G, pv.cost)) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'cardPvNpl')) + '</span><b>' + esc(iso(String(pv.npl))) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodNet')) + '</span><b class="' + (pv.net >= 0 ? 'teal' : 'red') + '">' +
+      esc((pv.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(pv.net))) + ' ' + esc(t(G, 'progPerMonth')) + '</b></div>' +
+  '</div>' +
+  '<div class="mini" style="margin-top:6px">' + esc(pv.measured ? t(G, 'certPvNote') : t(G, 'pvEstimated')) + '</div>' +
+  '<div class="btns" style="margin-top:8px"><button class="btn gold" onclick="launchCard()">' +
+    esc(t(G, 'certLaunch')) + ' · ' + esc(moneyShort(G, MONEY.fromPounds(CARD_LAUNCH_COST))) + '</button></div>';
+  var mine = cardDesigns(G);
+  if(mine.length){
+    h += '<div class="rows" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">';
+    mine.forEach(function(x){
+      var open = cardsOf(G).filter(function(c){ return c.product === x.key; });
+      h += '<div class="r"><span>' + esc(x.name) + ' · ' + esc(t(G, x.kind === 'purchase' ? 'cardPurchase' : (x.kind === 'install' ? 'cardInstall' : 'cardCredit'))) +
+        (x.withdrawn ? ' · ' + esc(t(G, 'certOff')) : '') +
+        '<i class="muted">' + esc(iso(String(open.length))) + ' ' + esc(t(G, 'prodUnits')) + '</i></span>' +
+        '<b>' + (x.withdrawn ? '' : '<button class="btn mini-btn" onclick="withdrawCard(\'' + x.key + '\')">' +
+          esc(t(G, 'certWithdraw')) + '</button>') + '</b></div>';
+    });
+    h += '</div>';
+  }
+  return card(t(G, 'cardDesigner'), h);
+}
+
 function viewProducts(G){
   var tech = techBlock(G);
   var pr = G.pricing || newPricing();
@@ -10179,6 +10420,7 @@ function viewProducts(G){
   h += certDesignerCard(G);
   h += productEconomyCard(G);
   h += bankLinesCard(G, ftpNet);
+  if(STAGE >= 2) h += cardDesignerCard(G);
   if(STAGE >= 2) h += cardsCard(G);
   if(STAGE >= 3) h += programsCard(G);
   h += projectionBlock(G, 'deposit');
