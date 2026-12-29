@@ -259,7 +259,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-cardfix", at: "bank-ceo-cardfix · 29 Dec 19:20", stage: 3};
+var BUILD = {name: "bank-ceo-cardfix2", at: "bank-ceo-cardfix2 · 29 Dec 19:28", stage: 3};
 var BUILD_STAGE = 3;
 /* ==== js/money.js ==== */
 'use strict';
@@ -10317,6 +10317,12 @@ function certStepper(G, label, key, step, text){
     '<button class="btn mini-btn" onclick="certDraftStep(\'' + key + '\',' + (-step) + ')">−</button>' +
     '<button class="btn mini-btn" onclick="certDraftStep(\'' + key + '\',' + step + ')">+</button></span></div>';
 }
+function cardStepper(G, label, key, step, text){
+  return '<div class="r"><span>' + esc(label) + '</span><b>' + esc(text) + '</b>' +
+    '<span class="btns" style="display:inline-flex;gap:4px;margin-inline-start:6px">' +
+    '<button class="btn mini-btn" onclick="cardDraftStep(\'' + key + '\',' + (-step) + ')">−</button>' +
+    '<button class="btn mini-btn" onclick="cardDraftStep(\'' + key + '\',' + step + ')">+</button></span></div>';
+}
 function certDesignerCard(G){
   var d = certDraft(G);
   var pv = certPreview(G);
@@ -10429,14 +10435,14 @@ function cardDesignerCard(G){
       '<button class="btn mini-btn ' + (d.kind === 'credit' ? 'gold' : '') + '" onclick="cardDraftSet(\'kind\',\'credit\')">' + esc(t(G, 'cardCredit')) + '</button>' +
       '<button class="btn mini-btn ' + (d.kind === 'install' ? 'gold' : '') + '" onclick="cardDraftSet(\'kind\',\'install\')">' + esc(t(G, 'cardInstall')) + '</button>' +
     '</span></div>' +
-    certStepper(G, t(G, 'cardAnnual'), 'annualP', 100, esc(iso(String(d.annualP))) + ' ' + esc(t(G, 'perYear'))) +
-    certStepper(G, t(G, 'cardService'), 'serviceP', 2, esc(iso(String(d.serviceP))) + ' ' + esc(t(G, 'progPerMonth'))) +
+    cardStepper(G, t(G, 'cardAnnual'), 'annualP', 100, esc(iso(String(d.annualP))) + ' ' + esc(t(G, 'perYear'))) +
+    cardStepper(G, t(G, 'cardService'), 'serviceP', 2, esc(iso(String(d.serviceP))) + ' ' + esc(t(G, 'progPerMonth'))) +
     (credit
-      ? certStepper(G, t(G, 'cardLimit'), 'limitP', 25000, esc(moneyShort(G, MONEY.fromPounds(d.limitP)))) +
-        certStepper(G, t(G, 'cardRate'), 'rate', 0.01, esc((d.rate * 100).toFixed(1) + '%')) +
-        certStepper(G, t(G, 'cardMinPay'), 'minPay', 0.01, esc((d.minPay * 100).toFixed(0) + '%'))
-      : certStepper(G, t(G, 'cardInterchange'), 'interchange', 0.001, esc((d.interchange * 100).toFixed(1) + '%')) +
-        certStepper(G, t(G, 'cardFraud'), 'fraud', 0.0005, esc((d.fraud * 100).toFixed(2) + '%'))) +
+      ? cardStepper(G, t(G, 'cardLimit'), 'limitP', 25000, esc(moneyShort(G, MONEY.fromPounds(d.limitP)))) +
+        cardStepper(G, t(G, 'cardRate'), 'rate', 0.01, esc((d.rate * 100).toFixed(1) + '%')) +
+        cardStepper(G, t(G, 'cardMinPay'), 'minPay', 0.01, esc((d.minPay * 100).toFixed(0) + '%'))
+      : cardStepper(G, t(G, 'cardInterchange'), 'interchange', 0.001, esc((d.interchange * 100).toFixed(1) + '%')) +
+        cardStepper(G, t(G, 'cardFraud'), 'fraud', 0.0005, esc((d.fraud * 100).toFixed(2) + '%'))) +
   '</div>';
   h += '<div class="rows" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">' +
     '<div class="r"><span>' + esc(t(G, 'cardPvIssued')) + '</span><b>' + esc(iso(String(pv.issued))) + '</b></div>' +
