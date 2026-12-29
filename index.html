@@ -259,7 +259,7 @@ svg.bank-map .map-open{cursor:pointer}
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-var BUILD = {name: "bank-ceo-carddesigner", at: "bank-ceo-carddesigner · 29 Dec 19:10", stage: 3};
+var BUILD = {name: "bank-ceo-cardfix", at: "bank-ceo-cardfix · 29 Dec 19:20", stage: 3};
 var BUILD_STAGE = 3;
 /* ==== js/money.js ==== */
 'use strict';
@@ -916,6 +916,11 @@ var I18N = {
     cardLimit: 'السقف', cardRate: 'الفايدة', cardMinPay: 'الحد الأدنى للسداد',
     cardInterchange: 'عمولة التاجر', cardFraud: 'نسبة الاحتيال',
     cardPvIssued: 'متوقع كروت جديدة في الشهر', cardPvNpl: 'كروت متعثرة في المحاكاة',
+    cardPerCard: 'الكارت الواحد في الشهر', cardPvPerIO: 'دخل ومصروف الكارت الواحد',
+    cardPvAnnual: 'الرسوم السنوية لكل كارت',
+    cardPvNote: '٢٤ شهر محرك على نسخة من بنكك — مش تقدير — والرسوم السنوية ١/١٢ كل شهر',
+    cardLaunch: 'أطلق الكارت',
+    cardNoSales: 'محدش خد الكارت بالسعر ده في سنتين — صفر حقيقي، جرّب ترخّص',
     cardLaunched: 'الكارت اشتغل', pvEstimated: 'تقدير — المحاكاة مش شغالة دلوقتي',
     certDesigner: 'شهادة بتصميمك', certName: 'الاسم', certNamePh: 'مثلاً: شهادة المستقبل',
     certTerm: 'المدة', certMonths: 'شهر', certKind: 'نوع الفايدة', certFixed: 'ثابتة', certVar: 'متغيرة',
@@ -1084,6 +1089,11 @@ var I18N = {
     cardLimit: 'Limit', cardRate: 'Interest', cardMinPay: 'Minimum payment',
     cardInterchange: 'Merchant interchange', cardFraud: 'Fraud share',
     cardPvIssued: 'New cards per month', cardPvNpl: 'Cards in default (simulation)',
+    cardPerCard: 'One card, per month', cardPvPerIO: 'Income and cost per card',
+    cardPvAnnual: 'Annual fee per card',
+    cardPvNote: '24 months of the engine on a copy of your bank — computed, not estimated — annual fee counted at 1/12 a month',
+    cardLaunch: 'Launch the card',
+    cardNoSales: 'Nobody took the card at that price in two years — a real zero, try pricing it lower',
     cardLaunched: 'Card launched', pvEstimated: 'Estimate — the simulation could not run',
     certDesigner: 'Design your certificate', certName: 'Name', certNamePh: 'e.g. Future certificate',
     certTerm: 'Term', certMonths: 'months', certKind: 'Rate type', certFixed: 'Fixed', certVar: 'Variable',
@@ -4268,6 +4278,10 @@ var CARD_WRITE_OFF_AFTER = 4;              /* ٤ شهور = شطب */
 var CARD_PROVISION = 0.50;
 
 function cardsOf(G){ return (G && G.cards) || []; }
+/* الكارت اللي بيحمل رصيد مستحق: كل حاجة مش «مشتريات».
+   التقسيم ده كان مكتوب `kind === 'credit'` في مكانين، فكارت التقسيط اللي
+   بيصمّمه اللاعب (kind = 'install') كان بيتصدر برصيد صفر وعمره ما جاب فايدة. */
+function cardIsCredit(p){ return !!p && p.kind !== 'purchase'; }
 function cardsAtBranch(G, branchId){
   return cardsOf(G).filter(function(c){ return c.branch === branchId; }).length;
 }
@@ -4309,7 +4323,7 @@ function issueCard(G, b, rng){
     product: p.key, branch: b.id, openedAt: G.clock.simMinute, depId: dep.id,
     limit: p.limitP ? MONEY.fromPounds(p.limitP) : 0,
     balance: 0, misses: 0, status: 'open', chargedAt: 0};
-  if(p.kind === 'credit') card.balance = MONEY.pct(card.limit, 0.40);   /* بيبدأ بسحب جزء من السقف */
+  if(cardIsCredit(p)) card.balance = MONEY.pct(card.limit, 0.40);   /* بيبدأ بسحب جزء من السقف */
   /* رسوم الإصدار: إيراد من أول يوم، وبتتدفع كاش */
   var fee = MONEY.fromPounds(p.issueP);
   if(fee > 0){
@@ -4488,7 +4502,7 @@ function cardBook(G){
   (G.cards || []).forEach(function(c){
     var p = cardProduct(c.product, G);
     out.count++;
-    if(p && p.kind === 'credit'){ out.credit++; out.balance += Math.max(0, c.balance); }
+    if(cardIsCredit(p)){ out.credit++; out.balance += Math.max(0, c.balance); }
     else out.purchase++;
     if(c.status === 'npl') out.npl++;
     out.float += cardFloatOf(G, c);
@@ -4577,9 +4591,27 @@ function withdrawCardDesign(G, key){
   d.withdrawn = true;
   return {ok: true, open: cardsOf(G).filter(function(c){ return c.product === key; }).length};
 }
-/* المعاينة: محرك حقيقي على نسخة من البنك، ٦ شهور */
+/* المعاينة: محرك حقيقي على نسخة من البنك — ٢٤ شهر.
+   الرسوم السنوية بتتحصّل مرة كل ١٢ شهر من الإصدار، فسنة واحدة كانت بتخليها
+   صفر دايمًا (الكارت اللي بيتصدر في الشهر الأول بيدفع في الشهر ١٣). بنجري
+   سنتين، وبنقسّم الدخل على «شهر-كارت» عشان يبان اقتصاد الكارت الواحد —
+   الكروت بتدخل بالقطّارة فإجمالي الشهر بيضلّل اللي بيفكر. */
+var CARD_PREVIEW_MONTHS = 24;
+var __cardPv = null;                       /* الشاشة بتترسم مع كل ضغطة — مش بنحسب كل مرة */
+function cardPreviewSig(G, d){
+  return [G.seed, Math.floor(G.clock.simMinute / TIME.MINUTES_PER_DAY),
+    (G.branches || []).length, (G.cards || []).length, (G.journal.entries || []).length,
+    d.kind, d.annualP, d.serviceP, d.limitP, d.rate, d.minPay, d.interchange, d.fraud].join('|');
+}
 function cardDesignPreview(G, dd){
   var d = dd || cardDraft(G);
+  var sig = cardPreviewSig(G, d);
+  if(__cardPv && __cardPv.sig === sig) return __cardPv.out;
+  var out = cardDesignRun(G, d);
+  __cardPv = {sig: sig, out: out};
+  return out;
+}
+function cardDesignRun(G, d){
   var G2;
   try { G2 = JSON.parse(JSON.stringify(G)); } catch(e){ return cardEstimate(G, d, false); }
   G2.history = true;
@@ -4588,7 +4620,8 @@ function cardDesignPreview(G, dd){
   G2.cardDesigns.push({key: key, name: 'd', nameEn: 'd', kind: d.kind, annualP: d.annualP,
     serviceP: d.serviceP, limitP: d.limitP, rate: d.rate, minPay: d.minPay,
     interchange: d.interchange, fraud: d.fraud, launchedAt: 0, withdrawn: false});
-  var SPAN = TIME.DAYS_PER_MONTH * 12;   /* سنة: الإصدار بالقطّارة، فالشهر الواحد بيضلّل */
+  var MONTHS = CARD_PREVIEW_MONTHS;
+  var SPAN = TIME.DAYS_PER_MONTH * MONTHS;
   try {
     for(var i = 0; i < SPAN; i++){
       G2.clock.simMinute += TIME.MINUTES_PER_DAY;
@@ -4596,32 +4629,55 @@ function cardDesignPreview(G, dd){
       if((i + 1) % TIME.DAYS_PER_MONTH === 0) cardsMonth(G2);
     }
   } catch(e){ return cardEstimate(G, d, false); }
-  var months = SPAN / TIME.DAYS_PER_MONTH;
-  var issued = G2.cards.filter(function(c){ return c.product === key; }).length;
-  var from = G2.clock.simMinute - SPAN * TIME.MINUTES_PER_DAY;
-  var rows = prodPL(G2, from, G2.clock.simMinute);
-  var r = null;
-  rows.forEach(function(x){ if(x.key === key) r = x; });
-  if(!r){
-    /* المحاكاة جرت ومفيش كارت اتباع بالسعر ده — ده صفر حقيقي مش تقدير */
-    return {measured: true, issued: Math.round(issued / months * 10) / 10, income: 0, expense: 0,
-      cost: 0, ftp: 0, net: 0, npl: 0, volume: 0, none: !issued};
+  var end = G2.clock.simMinute;
+  var from = end - SPAN * TIME.MINUTES_PER_DAY;
+  var mine = G2.cards.filter(function(c){ return c.product === key; });
+  var annualP = MONEY.fromPounds(d.annualP);
+  var cardMonths = 0, annualCharged = 0;
+  mine.forEach(function(c){
+    var m = Math.floor((end - (c.openedAt || 0)) / (CARD_MONTH * TIME.MINUTES_PER_DAY));
+    cardMonths += Math.max(1, Math.min(MONTHS, m));
+    if(c.lastAnnual > 0) annualCharged += annualP;      /* اللي اتحصّل فعلًا في المحاكاة */
+  });
+  var issued = Math.round(mine.length / MONTHS * 10) / 10;
+  var npl = mine.filter(function(c){ return c.status === 'npl'; }).length;
+  var base = {measured: true, months: MONTHS, issued: issued, annualP: d.annualP,
+    npl: npl, cardMonths: cardMonths, none: !mine.length};
+  if(!cardMonths){
+    /* المحاكاة جرت ومحدش خد الكارت بالسعر ده — ده صفر حقيقي مش تقدير */
+    return {measured: true, months: MONTHS, issued: issued, income: 0, cost: 0, ftp: 0,
+      net: 0, npl: 0, volume: 0, cardMonths: 0, annualP: d.annualP,
+      perCard: {income: 0, cost: 0, net: 0}, none: true};
   }
-  var out = {measured: true, issued: Math.round(issued / months * 10) / 10,
-    income: Math.round(r.income / months), cost: Math.round(r.expense / months),
-    ftp: Math.round(r.ftp / months), net: Math.round(r.net / months),
-    npl: G2.cards.filter(function(c){ return c.product === key && c.status === 'npl'; }).length,
-    volume: r.volume};
-  return out;
+  var r = null;
+  prodPL(G2, from, end).forEach(function(x){ if(x.key === key) r = x; });
+  var income = r ? r.income : 0, expense = r ? r.expense : 0, ftp = r ? r.ftp : 0;
+  /* الرسوم السنوية: المحاكاة بتحصّلها مرة واحدة كل سنة (لقطة)، والكارت
+     بيكسبها ١/١٢ كل شهر — بنشيل اللقطة ونحط النسبة عشان الرقم يبقى عدل */
+  var earned = income - annualCharged + Math.round(cardMonths * annualP / 12);
+  var netAll = earned - expense + ftp;
+  base.income = Math.round(earned / MONTHS);
+  base.cost = Math.round(expense / MONTHS);
+  base.ftp = Math.round(ftp / MONTHS);
+  base.net = Math.round(netAll / MONTHS);
+  base.volume = r ? r.volume : 0;
+  base.perCard = {income: Math.round(earned / cardMonths), cost: Math.round(expense / cardMonths),
+    net: Math.round(netAll / cardMonths)};
+  return base;
 }
 /* تقدير يدوي لو المحاكاة وقعت — بيقول إنه تقدير */
 function cardEstimate(G, d, measured){
   var perMonth = Math.max(0.2, Math.round(6 * cardDesignPull(G, d) * 10) / 10);
   var credit = d.kind !== 'purchase';
-  var income = Math.round(perMonth * (MONEY.fromPounds(d.annualP) / 12 +
-    (credit ? MONEY.pct(MONEY.fromPounds(d.limitP) * 0.4, d.rate / 12) : MONEY.pct(MONEY.fromPounds(400000) * 0.35, d.interchange))));
-  var cost = Math.round(perMonth * (MONEY.fromPounds(d.serviceP) + (credit ? 0 : MONEY.pct(MONEY.fromPounds(400000) * 0.35, d.fraud))));
-  return {measured: !!measured, issued: perMonth, income: income, cost: cost, ftp: 0, net: income - cost, npl: 0, volume: 0};
+  var incPer = Math.round(MONEY.fromPounds(d.annualP) / 12 +
+    (credit ? MONEY.pct(MONEY.fromPounds(d.limitP) * 0.4, d.rate / 12)
+            : MONEY.pct(MONEY.fromPounds(400000) * 0.35, d.interchange)));
+  var costPer = Math.round(MONEY.fromPounds(d.serviceP) +
+    (credit ? 0 : MONEY.pct(MONEY.fromPounds(400000) * 0.35, d.fraud)));
+  return {measured: !!measured, months: 0, issued: perMonth, annualP: d.annualP,
+    income: Math.round(perMonth * incPer), cost: Math.round(perMonth * costPer), ftp: 0,
+    net: Math.round(perMonth * (incPer - costPer)), npl: 0, volume: 0, cardMonths: perMonth,
+    perCard: {income: incPer, cost: costPer, net: incPer - costPer}};
 }
 
 /* ==== js/programs.js ==== */
@@ -10239,6 +10295,7 @@ function certDraftSet(key, val){
   else if(key === 'pay') d.pay = val;
   else if(key === 'mode') d.mode = val;
   saveNow();
+  if(key !== 'name') render();   /* نفس غلطة مصمّم الكروت: الزرار كان بيبان ميت */
 }
 function launchCert(){
   var r = launchCertDesign(G);
@@ -10340,6 +10397,10 @@ function cardDraftSet(key, val){
   if(key === 'name') d.name = String(val || '').slice(0, 26);
   else d[key] = val;
   saveNow();
+  /* زراير النوع والسعر لازم تعيد الرسم، وإلا بتبان ميتة.
+     الاسم لأ: الحقل نفسه هو اللي بيعرضه، وإعادة الرسم وانت بتكتب
+     بترجّع القيمة القديمة من اللقطة وتاكل الحرف — البوابة مسكتها. */
+  if(key !== 'name') render();
 }
 function launchCard(){
   var r = launchCardDesign(G);
@@ -10379,15 +10440,29 @@ function cardDesignerCard(G){
   '</div>';
   h += '<div class="rows" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">' +
     '<div class="r"><span>' + esc(t(G, 'cardPvIssued')) + '</span><b>' + esc(iso(String(pv.issued))) + '</b></div>' +
-    '<div class="r"><span>' + esc(t(G, 'prodIncome')) + '</span><b class="teal">' + esc(moneyShort(G, pv.income)) + '</b></div>' +
-    '<div class="r"><span>' + esc(t(G, 'prodCost')) + '</span><b class="red">' + esc(moneyShort(G, pv.cost)) + '</b></div>' +
-    '<div class="r"><span>' + esc(t(G, 'cardPvNpl')) + '</span><b>' + esc(iso(String(pv.npl))) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodIncome')) + '</span><b class="teal">' + esc(moneyShort(G, pv.income)) +
+      ' <i class="muted">' + esc(t(G, 'progPerMonth')) + '</i></b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'prodCost')) + '</span><b class="red">' + esc(moneyShort(G, pv.cost)) +
+      ' <i class="muted">' + esc(t(G, 'progPerMonth')) + '</i></b></div>' +
     '<div class="r"><span>' + esc(t(G, 'prodNet')) + '</span><b class="' + (pv.net >= 0 ? 'teal' : 'red') + '">' +
       esc((pv.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(pv.net))) + ' ' + esc(t(G, 'progPerMonth')) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'cardPvNpl')) + '</span><b>' + esc(iso(String(pv.npl))) + '</b></div>' +
   '</div>' +
-  '<div class="mini" style="margin-top:6px">' + esc(pv.measured ? t(G, 'certPvNote') : t(G, 'pvEstimated')) + '</div>' +
+  /* اقتصاد الكارت الواحد: الكروت بتدخل بالقطّارة، فإجمالي الشهر بيضلّل */
+  '<div class="rows" style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px">' +
+    '<div class="r"><span>' + esc(t(G, 'cardPerCard')) + '</span><b>' +
+      esc((pv.perCard.net >= 0 ? '+' : '−') + moneyShort(G, Math.abs(pv.perCard.net))) + ' ' +
+      esc(t(G, 'progPerMonth')) + '</b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'cardPvPerIO')) + '</span><b class="mini">' +
+      '<span class="teal">+' + esc(moneyShort(G, pv.perCard.income)) + '</span> · ' +
+      '<span class="red">−' + esc(moneyShort(G, pv.perCard.cost)) + '</span></b></div>' +
+    '<div class="r"><span>' + esc(t(G, 'cardPvAnnual')) + '</span><b>' + esc(iso(String(d.annualP))) + ' ' +
+      esc(t(G, 'perYear')) + '</b></div>' +
+  '</div>' +
+  '<div class="mini" style="margin-top:6px">' + esc(pv.measured ? t(G, 'cardPvNote') : t(G, 'pvEstimated')) + '</div>' +
+  (pv.none ? '<div class="mini" style="margin-top:4px">' + esc(t(G, 'cardNoSales')) + '</div>' : '') +
   '<div class="btns" style="margin-top:8px"><button class="btn gold" onclick="launchCard()">' +
-    esc(t(G, 'certLaunch')) + ' · ' + esc(moneyShort(G, MONEY.fromPounds(CARD_LAUNCH_COST))) + '</button></div>';
+    esc(t(G, 'cardLaunch')) + ' · ' + esc(moneyShort(G, MONEY.fromPounds(CARD_LAUNCH_COST))) + '</button></div>';
   var mine = cardDesigns(G);
   if(mine.length){
     h += '<div class="rows" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">';
